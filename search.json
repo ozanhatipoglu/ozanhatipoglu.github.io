@@ -1,52 +1,17 @@
 [
   {
-    "objectID": "index 2.html#research-interests",
-    "href": "index 2.html#research-interests",
-    "title": "Ozan Hatipoglu",
-    "section": "Research Interests",
-    "text": "Research Interests\nMacroeconomics · Monetary Economics · Economic Growth · Innovation · Econometrics · Computational Economics"
-  },
-  {
-    "objectID": "index 2.html#selected-working-papers",
-    "href": "index 2.html#selected-working-papers",
-    "title": "Ozan Hatipoglu",
-    "section": "Selected Working Papers",
-    "text": "Selected Working Papers\n\nSkill Composition, Patent Duration, and Innovation\nEndogenous growth, patent protection, schooling decisions and the adoption of new technologies.\nReplication Package\n\n\nForeign Aid as Economic Investment: Strategic Incentives, Aid Composition and the Donor’s Commitment Problem\nDynamic strategic interactions between donor and recipient countries, commercial returns to foreign aid and policy commitment."
-  },
-  {
-    "objectID": "index 2.html#teaching",
-    "href": "index 2.html#teaching",
-    "title": "Ozan Hatipoglu",
-    "section": "Teaching",
-    "text": "Teaching\nMathematical Economics · Econometrics · Stochastic Processes · Computational Methods"
-  },
-  {
-    "objectID": "software.html",
-    "href": "software.html",
-    "title": "Software",
+    "objectID": "cv.html",
+    "href": "cv.html",
+    "title": "Cv",
     "section": "",
     "text": "Content to be added."
   },
   {
-    "objectID": "publications.html",
-    "href": "publications.html",
-    "title": "Publications",
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
     "section": "",
-    "text": "Content to be added."
-  },
-  {
-    "objectID": "research.html",
-    "href": "research.html",
-    "title": "Research",
-    "section": "",
-    "text": "Content to be added."
-  },
-  {
-    "objectID": "teaching.html",
-    "href": "teaching.html",
-    "title": "Teaching",
-    "section": "",
-    "text": "Content to be added."
+    "text": "About this site"
   },
   {
     "objectID": "index.html",
@@ -77,16 +42,58 @@
     "text": "Mathematical Economics · Econometrics · Stochastic Processes · Computational Methods"
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
+    "objectID": "teaching.html",
+    "href": "teaching.html",
+    "title": "Teaching",
     "section": "",
-    "text": "About this site"
+    "text": "Content to be added."
   },
   {
-    "objectID": "cv.html",
-    "href": "cv.html",
-    "title": "Cv",
+    "objectID": "research.html",
+    "href": "research.html",
+    "title": "Research",
+    "section": "",
+    "text": "Skill Acquisition, Patent Length and Innovation\n\n\nScreening Inventions: Size Tests and Origin Tests\n\n\n\n\n\nThe Relationship between Inequality and Innovative Activity: A Schumpeterian Theory and Evidence from Cross-Country Data\nHatipoglu, O. (2022). Scottish Journal of Political Economy, 59(2), 224–248.\n\n\nInequality and Growth: Where Are We Heading. A Survey of Recent Findings\nISS Working Paper, ISS/EC 2007-07.\n\n\nComplementary Shifts of Technology and Economic Development\nISS Working Paper, ISS/EC 2007-09.\n\n\nStructural Change and Economic Growth: A Calibration Exercise for Turkey\nAlper, C. E., Ardic, O. P. and Hatipoglu, O. (2010). Economics Bulletin, 30(2), 983–995.\nPaper\n\n\nA Demand Based Theory of Income Distribution and Growth\nHatipoglu, O. (2007). ISS Working Paper, ISS/EC 2007-08.\nWorking Paper\n\n\nAn Empirical Analysis of the Relationship Between Inequality and Innovation in a Schumpeterian Framework\nHatipoglu, O. (2007). ISS Working Paper, ISS/EC 2007-10.\nWorking Paper\n\n\n\n\n\n\n\n\n\nChanging Policy or Changing Beliefs\n\n\n\n\n\nA Survey on Time Varying Parameter Taylor Rule: A Model Modified with Interest Rate Pass Through\nYuksel, E., Ozcan, K. M. and Hatipoglu, O. (2013). Economic Systems, 37(1), 122–134.\n\n\nEstimating Financial Bubbles in Emerging Markets\nHatipoglu, O. and Uyar, O. (2012). Emerging Markets Finance and Trade, 48(5), 64–75.\n\n\nEstimating Central Bank Behaviour in Emerging Markets: The Case of Turkey\nHatipoglu, O. and Alper, C. E. (2009). In D. Cobham and G. Dibeh (eds.), Monetary Policy and Central Banking in the Middle East and North Africa. Routledge, 210–225.\n\n\nThe Conduct of Monetary Policy in Turkey in the Pre- and Post-crisis Period of 2001 in Comparative Perspective: A Case for Central Bank Independence\nAlper, C. E. and Hatipoglu, O. (2009). In Z. Öniş and F. Şenses (eds.), Turkey and the Global Economy: Neo-Liberal Restructuring and Integration in the Post-Crisis Era. Routledge, 50–72.\nWorking Paper\n\n\n\n\n\n\n\nInformal Sector: A History of Definitions, Theories, and Linkages\nHatipoglu, O. (2025). In Encyclopedia of Law and Economics. Springer, Berlin–New York.\n\n\nDonor-oriented Foreign Aid, Trade and Growth\nHatipoglu, O. and Akyuz, A. E. (2015).\n\n\nOn the Political Economy of the Informal Sector and Income Redistribution\nHatipoglu, O. and Ozbek, G. (2011). European Journal of Law and Economics, 32(1), 69–87.\n\n\nNo Brain Gain Without Brain Drain? Dynamics of Return Migration and Human Capital Formation under Asymmetric Information\nHatipoglu, O. and Sadikoglu, S. (2013). Bogazici University Department of Economics Working Paper, 2013/09.\n\n\n\n\n\n\nPhysician Payment Schemes and Physician Productivity: Analysis of Turkish Healthcare Reforms\nErus, B. and Hatipoglu, O. (2017). Health Policy, 121(5), 553–557.\n\n\nOptimal Taxation in a Finite Horizon Model: Are Lump-Sum Taxes a Better Solution?\nNYU Working Paper, 1999.\n\n\nEffects of Performance Based Systems on the Efficiency of Health Services\nErus, B. and Hatipoglu, O. (2010). II. International Congress on Performance and Quality in Health Services Conference Proceedings, vol. 2, 316–324."
+  },
+  {
+    "objectID": "research.html#innovation-inequality-and-economic-growth",
+    "href": "research.html#innovation-inequality-and-economic-growth",
+    "title": "Research",
+    "section": "",
+    "text": "Skill Acquisition, Patent Length and Innovation\n\n\nScreening Inventions: Size Tests and Origin Tests\n\n\n\n\n\nThe Relationship between Inequality and Innovative Activity: A Schumpeterian Theory and Evidence from Cross-Country Data\nHatipoglu, O. (2022). Scottish Journal of Political Economy, 59(2), 224–248.\n\n\nInequality and Growth: Where Are We Heading. A Survey of Recent Findings\nISS Working Paper, ISS/EC 2007-07.\n\n\nComplementary Shifts of Technology and Economic Development\nISS Working Paper, ISS/EC 2007-09.\n\n\nStructural Change and Economic Growth: A Calibration Exercise for Turkey\nAlper, C. E., Ardic, O. P. and Hatipoglu, O. (2010). Economics Bulletin, 30(2), 983–995.\nPaper\n\n\nA Demand Based Theory of Income Distribution and Growth\nHatipoglu, O. (2007). ISS Working Paper, ISS/EC 2007-08.\nWorking Paper\n\n\nAn Empirical Analysis of the Relationship Between Inequality and Innovation in a Schumpeterian Framework\nHatipoglu, O. (2007). ISS Working Paper, ISS/EC 2007-10.\nWorking Paper"
+  },
+  {
+    "objectID": "research.html#central-banking-and-monetary-economics",
+    "href": "research.html#central-banking-and-monetary-economics",
+    "title": "Research",
+    "section": "",
+    "text": "Changing Policy or Changing Beliefs\n\n\n\n\n\nA Survey on Time Varying Parameter Taylor Rule: A Model Modified with Interest Rate Pass Through\nYuksel, E., Ozcan, K. M. and Hatipoglu, O. (2013). Economic Systems, 37(1), 122–134.\n\n\nEstimating Financial Bubbles in Emerging Markets\nHatipoglu, O. and Uyar, O. (2012). Emerging Markets Finance and Trade, 48(5), 64–75.\n\n\nEstimating Central Bank Behaviour in Emerging Markets: The Case of Turkey\nHatipoglu, O. and Alper, C. E. (2009). In D. Cobham and G. Dibeh (eds.), Monetary Policy and Central Banking in the Middle East and North Africa. Routledge, 210–225.\n\n\nThe Conduct of Monetary Policy in Turkey in the Pre- and Post-crisis Period of 2001 in Comparative Perspective: A Case for Central Bank Independence\nAlper, C. E. and Hatipoglu, O. (2009). In Z. Öniş and F. Şenses (eds.), Turkey and the Global Economy: Neo-Liberal Restructuring and Integration in the Post-Crisis Era. Routledge, 50–72.\nWorking Paper"
+  },
+  {
+    "objectID": "research.html#development-economics-and-political-economy",
+    "href": "research.html#development-economics-and-political-economy",
+    "title": "Research",
+    "section": "",
+    "text": "Informal Sector: A History of Definitions, Theories, and Linkages\nHatipoglu, O. (2025). In Encyclopedia of Law and Economics. Springer, Berlin–New York.\n\n\nDonor-oriented Foreign Aid, Trade and Growth\nHatipoglu, O. and Akyuz, A. E. (2015).\n\n\nOn the Political Economy of the Informal Sector and Income Redistribution\nHatipoglu, O. and Ozbek, G. (2011). European Journal of Law and Economics, 32(1), 69–87.\n\n\nNo Brain Gain Without Brain Drain? Dynamics of Return Migration and Human Capital Formation under Asymmetric Information\nHatipoglu, O. and Sadikoglu, S. (2013). Bogazici University Department of Economics Working Paper, 2013/09."
+  },
+  {
+    "objectID": "research.html#public-economics-and-health-economics",
+    "href": "research.html#public-economics-and-health-economics",
+    "title": "Research",
+    "section": "",
+    "text": "Physician Payment Schemes and Physician Productivity: Analysis of Turkish Healthcare Reforms\nErus, B. and Hatipoglu, O. (2017). Health Policy, 121(5), 553–557.\n\n\nOptimal Taxation in a Finite Horizon Model: Are Lump-Sum Taxes a Better Solution?\nNYU Working Paper, 1999.\n\n\nEffects of Performance Based Systems on the Efficiency of Health Services\nErus, B. and Hatipoglu, O. (2010). II. International Congress on Performance and Quality in Health Services Conference Proceedings, vol. 2, 316–324."
+  },
+  {
+    "objectID": "publications.html",
+    "href": "publications.html",
+    "title": "Publications",
+    "section": "",
+    "text": "Content to be added."
+  },
+  {
+    "objectID": "software.html",
+    "href": "software.html",
+    "title": "Software",
     "section": "",
     "text": "Content to be added."
   }

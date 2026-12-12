@@ -278,3 +278,65 @@ hr {
     }
 }
 
+
+/* Research page */
+
+.research-page {
+    max-width: 850px;
+    margin: 20px auto 50px;
+}
+
+.research-page h2 {
+    font-size: 22px;
+    font-weight: 500;
+    color: #eeeeee;
+    margin-top: 28px;
+    margin-bottom: 18px;
+}
+
+.research-page h3 {
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #999999;
+    margin-top: 22px;
+    margin-bottom: 16px;
+}
+
+.research-entry {
+    margin-bottom: 22px;
+}
+
+.research-entry p {
+    font-size: 14px;
+    color: #aaaaaa;
+    line-height: 1.6;
+    margin-bottom: 5px;
+}
+
+.research-entry strong {
+    color: #91b7ea;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.research-entry a {
+    font-size: 13px;
+    color: #91b7ea;
+}
+
+.research-page hr {
+    margin: 32px 0;
+}
+
+@media (max-width: 650px) {
+    .research-page h2 {
+        font-size: 20px;
+    }
+
+    .research-entry p {
+        font-size: 14px;
+    }
+}
+
