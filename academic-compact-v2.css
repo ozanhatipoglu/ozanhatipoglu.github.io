@@ -435,3 +435,47 @@ body {
     }
 }
 
+
+/* Compact teaching page */
+
+.teaching-page {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+body:has(.teaching-page) h1.title {
+    font-size: 22px;
+}
+
+.teaching-page h2 {
+    font-size: 17px;
+    font-weight: 500;
+    margin-top: 20px;
+    margin-bottom: 12px;
+}
+
+.teaching-page h3 {
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 12px;
+    margin-bottom: 8px;
+}
+
+.teaching-page p,
+.teaching-page a {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.teaching-page a {
+    color: #91b7ea;
+}
+
+.teaching-page p {
+    margin-bottom: 6px;
+}
+
+.teaching-page hr {
+    margin: 20px 0;
+}
+
