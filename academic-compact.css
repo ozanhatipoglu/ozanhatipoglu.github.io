@@ -340,3 +340,98 @@ hr {
     }
 }
 
+
+/* Final compact academic design */
+
+body {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.navbar {
+    padding: 8px 0;
+}
+
+.navbar-brand {
+    font-size: 15px;
+}
+
+.navbar .nav-link {
+    font-size: 13px;
+}
+
+.profile-info h1 {
+    font-size: 28px;
+}
+
+.academic-position {
+    font-size: 15px;
+}
+
+.university {
+    font-size: 14px;
+}
+
+.department {
+    font-size: 13px;
+}
+
+.profile-icons a {
+    font-size: 18px;
+}
+
+.research-page h2 {
+    font-size: 19px;
+    margin-top: 24px;
+    margin-bottom: 14px;
+}
+
+.research-page h3 {
+    font-size: 11.5px;
+    letter-spacing: 1px;
+    margin-top: 18px;
+    margin-bottom: 12px;
+}
+
+.research-entry {
+    margin-bottom: 16px;
+}
+
+.research-entry strong {
+    color: #91b7ea !important;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.research-entry p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 4px;
+}
+
+.research-page hr {
+    margin: 24px 0;
+}
+
+@media (max-width: 650px) {
+    body {
+        font-size: 16px;
+    }
+
+    .profile-info h1 {
+        font-size: 28px;
+    }
+
+    .research-entry strong {
+        font-size: 15px;
+    }
+
+    .research-entry p {
+        font-size: 14px;
+    }
+
+    .profile-icons a {
+        font-size: 22px;
+    }
+}
+
