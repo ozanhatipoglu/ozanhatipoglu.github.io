@@ -1,0 +1,280 @@
+
+:root {
+    --bs-body-bg: #090909;
+    --bs-body-color: #cccccc;
+    --bs-link-color: #91b7ea;
+}
+
+body {
+    background: #090909 !important;
+    color: #cccccc;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.75;
+}
+
+.navbar {
+    background: #090909 !important;
+    border-bottom: 1px solid #303030;
+    padding: 18px 0;
+}
+
+.navbar-brand {
+    color: #ffffff !important;
+    font-weight: 500;
+}
+
+.navbar .nav-link {
+    color: #b0b0b0 !important;
+    font-size: 0.95rem;
+}
+
+.navbar .nav-link:hover {
+    color: #ffffff !important;
+}
+
+body:has(.academic-home) #title-block-header {
+    display: none !important;
+}
+
+.academic-home {
+    max-width: 960px;
+    margin: 30px auto 60px;
+    padding: 0 24px;
+}
+
+.profile-section {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    padding: 28px 0;
+}
+
+.profile-photo {
+    width: 165px;
+    height: 210px;
+    flex-shrink: 0;
+    background: #191919;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #888888;
+}
+
+.profile-photo i {
+    font-size: 48px;
+}
+
+.profile-photo span {
+    font-size: 14px;
+}
+
+.profile-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 14px;
+}
+
+.profile-info h1 {
+    font-size: 2.65rem;
+    font-weight: 500;
+    color: #ffffff;
+    letter-spacing: -0.035em;
+    margin: 0 0 12px;
+}
+
+.academic-position {
+    font-size: 1.15rem;
+    color: #dddddd;
+}
+
+.university {
+    font-size: 1.05rem;
+    color: #aab8cc;
+    margin-top: 5px;
+}
+
+.department {
+    font-size: 0.95rem;
+    color: #999999;
+}
+
+.profile-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 19px;
+    margin-top: 18px;
+}
+
+.profile-icons a {
+    color: #91b7ea !important;
+    font-size: 22px;
+    line-height: 1;
+    text-decoration: none;
+    transition: color 0.2s, transform 0.2s;
+}
+
+.profile-icons a:hover {
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+h2 {
+    color: #eeeeee;
+    font-size: 1.5rem;
+    font-weight: 500;
+    border-bottom: none !important;
+    margin: 25px 0 16px;
+}
+
+.paper-entry {
+    padding: 8px 0 22px;
+}
+
+.paper-entry h3 {
+    color: #91b7ea !important;
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.paper-entry a {
+    font-size: 0.85rem;
+}
+
+a {
+    color: #91b7ea;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #c5ddff;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #303030;
+    opacity: 1;
+    margin: 28px 0;
+}
+
+.nav-footer {
+    background: #090909 !important;
+    border-top: 1px solid #303030;
+    color: #888888;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 650px) {
+    .profile-section {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+    }
+
+    .profile-info h1 {
+        font-size: 2rem;
+    }
+
+    .academic-home {
+        padding: 0 18px;
+    }
+}
+
+
+/* Compact academic layout */
+
+body {
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.academic-home {
+    max-width: 850px;
+    margin: 20px auto 40px;
+}
+
+.navbar {
+    padding: 10px 0;
+}
+
+.profile-section {
+    gap: 28px;
+    padding: 20px 0;
+}
+
+.profile-photo {
+    width: 130px;
+    height: 165px;
+    border-radius: 8px;
+}
+
+.profile-info h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.academic-position {
+    font-size: 16px;
+}
+
+.university {
+    font-size: 15px;
+}
+
+.department {
+    font-size: 14px;
+}
+
+.profile-icons {
+    gap: 15px;
+    margin-top: 12px;
+}
+
+.profile-icons a {
+    font-size: 18px;
+}
+
+h2 {
+    font-size: 20px;
+    margin: 20px 0 12px;
+}
+
+.paper-entry h3 {
+    font-size: 16px;
+}
+
+.paper-entry {
+    padding: 5px 0 15px;
+}
+
+hr {
+    margin: 20px 0;
+}
+
+@media (max-width: 650px) {
+    body {
+        font-size: 16px;
+    }
+
+    .profile-info h1 {
+        font-size: 28px;
+    }
+
+    .profile-section {
+        gap: 20px;
+    }
+
+    .profile-icons a {
+        font-size: 22px;
+        min-width: 32px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
