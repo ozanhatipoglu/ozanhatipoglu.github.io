@@ -11,98 +11,672 @@
     "href": "courses/EC58L/monte-carlo-interactive.html",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
     "section": "",
-    "text": "Ozan Hatipoglu, EC 58L\nSome of these computational lecture notes draw on Chapter 1 of Gamerman and Lopes (2006), with additional mathematical explanations, Python implementations, worked solutions and applications to economics and finance.\nThis notebook is the first step toward an MCMC (Markov Chain Monte Carlo) and Bayesian Inference tutorial. Before constructing Markov chains whose stationary distribution is indeed a posterior distribution, we first need to understand ordinary stochastic simulation: how to draw pseudo-random samples from familiar distributions. In Monte Carlo methods and MCMC, expectations are approximated by simulated averages: \\[\n\\mathbb{E}[g(X)] \\approx \\frac{1}{M}\\sum_{m=1}^M g(X^{(m)})\n\\] where: - \\(X^{(1)},\\ldots,X^{(M)}\\) are simulated draws, - \\(g(\\cdot)\\) is a function of interest. Thus simulation is the computational foundation of Bayesian econometrics and MCMC.Why? Because technically all moments of a distribution therefore all relevant information conveyed by that distribution can be obtaoned by by a chain of \\(\\mathbb{E}[g_i(X)] \\  ,i=1,2,3...\\) - In Bayesian macroeconometrics, posterior means of VAR coefficients are computed by averaging simulated posterior draws. - In risk management, expected losses and Value-at-Risk can be approximated by Monte Carlo simulation. - In stochastic volatility models, latent volatility paths are sampled repeatedly to approximate posterior distributions. - Gibbs sampling often uses Normal, Gamma, Inverse-Gamma, Bernoulli, and Binomial distributions. - Bayesian stochastic volatility models use Gamma or Inverse-Gamma updates for variance components. - Bayesian VARs use matrix-normal and inverse-Wishart distributions. - Regime-switching models use Bernoulli, Binomial, and multinomial-type latent states. Thus, understanding stochastic simulation from basic distributions is the first step toward MCMC. In the next tutorial, we move from independent Monte Carlo sampling to Markov chain sampling: \\[\nX_0\\to X_1\\to X_2\\to\\cdots\n\\] where the transition rule is designed so that the stationary distribution is the desired posterior distribution."
+    "text": "Ozan Hatipoglu, EC 58L\nSome of these computational lecture notes draw on Chapter 1 of Gamerman and Lopes (2006), with additional mathematical explanations, Python implementations, worked solutions and applications to economics and finance.\nSuppose an economist has estimated a model and wants to calculate the expected value of a future loss or the posterior mean of a parameter. The desired expectation may involve an integral that is difficult to evaluate directly. If we can generate draws from the relevant distribution, we can evaluate the function at each draw and average the results. This is the basis of Monte Carlo integration and our starting point for Markov chain Monte Carlo (MCMC). In Monte Carlo methods and MCMC, expectations are approximated by simulated averages:\n\\[\n\\mathbb{E}[g(X)] \\approx \\frac{1}{M}\\sum_{m=1}^M g(X^{(m)})\n\\]\nwhere:\n\n\\(X^{(1)},\\ldots,X^{(M)}\\) are simulated draws,\n\\(g(\\cdot)\\) is a function of interest.\n\nThe choice of function determines the quantity we estimate. An indicator of an event gives its probability; the identity function gives the mean when it exists. A collection of functions gives a collection of expectations, \\(\\mathbb{E}[g_i(X)] \\ ,i=1,2,3...\\). Not every distribution has all moments, and even when all moments exist they need not determine the distribution. Indicator functions, however, can recover the cumulative distribution function at any desired point.\n\nIn Bayesian macroeconometrics, posterior means of VAR coefficients are computed by averaging simulated posterior draws.\nIn risk management, expected losses and Value-at-Risk can be approximated by Monte Carlo simulation.\nIn stochastic volatility models, latent volatility paths are sampled repeatedly to approximate posterior distributions.\nGibbs sampling often uses Normal, Gamma, Inverse-Gamma, Bernoulli, and Binomial distributions.\nBayesian stochastic volatility models use Gamma or Inverse-Gamma updates for variance components.\nBayesian VARs use matrix-normal and inverse-Wishart distributions.\nRegime-switching models use Bernoulli, Binomial, and multinomial-type latent states.\n\nThus, understanding stochastic simulation from basic distributions is the first step toward MCMC. In the next tutorial, we move from independent Monte Carlo sampling to Markov chain sampling: \\(X_0\\to X_1\\to X_2\\to\\cdots\\) where the transition rule is designed so that the stationary distribution is the desired posterior distribution."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#the-source-of-randomness-in-the-poisson.rvs-function-in-scipy",
+    "href": "courses/EC58L/monte-carlo-interactive.html#the-source-of-randomness-in-the-poisson.rvs-function-in-scipy",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "3.1 The source of randomness in the poisson.rvs function in SciPy",
+    "text": "3.1 The source of randomness in the poisson.rvs function in SciPy\npoisson.rvs(mu=lam, size=sample_size) first asks a pseudo-random number generator for uniform-like random bits. Those bits are then transformed by a Poisson sampling algorithm into integer counts: \\(0,1,2,\\dots\\). For small or moderate values of \\(\\lambda\\) one classical algorithm is based on exponential waiting times or cumulative probabilities. For example, the waiting-time logic uses: \\(Y_i\\sim \\operatorname{Exp}(\\lambda)\\) and counts how many arrivals occur before time 1. That gives: \\(N(1)\\sim \\operatorname{Poisson}(\\lambda)\\). For larger: \\(\\lambda\\) software usually uses faster specialized algorithms such as transformed rejection methods, rather than literally simulating all waiting times.\nSo poisson.rvs does not produce randomness by itself. It uses a pseudo-random number generator underneath, then applies a Poisson-specific transformation algorithm.\nYou can make the randomness reproducible with:"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#probability-integral-transform-and-exponential-generation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#probability-integral-transform-and-exponential-generation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "4.1 Probability Integral Transform and Exponential Generation",
+    "text": "4.1 Probability Integral Transform and Exponential Generation\nThe probability integral transform says that if \\(U\\sim U(0,1)\\) and (F) is a continuous distribution function, then: \\(X=F^{-1}(U)\\) has distribution function (F). For the exponential distribution: \\(F(x)=1-e^{-\\lambda x}.\\) Set (u=F(x)). Then: \\(u=1-e^{-\\lambda x}\\) so: \\(1-u=e^{-\\lambda x}\\) and \\(\\log(1-u)=-\\lambda x.\\) Therefore: \\(x=-\\frac{1}{\\lambda}\\log(1-u).\\) Since \\(1-U\\sim U(0,1)\\), we can equivalently use: \\(x=-\\frac{1}{\\lambda}\\log(U).\\) This is the inverse transform algorithm for generating exponential random variables."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#link-between-poisson-and-exponential-distributions",
+    "href": "courses/EC58L/monte-carlo-interactive.html#link-between-poisson-and-exponential-distributions",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "4.2 Link Between Poisson and Exponential Distributions",
+    "text": "4.2 Link Between Poisson and Exponential Distributions\nSuppose \\(N(t)\\) is a Poisson process with intensity \\(\\lambda\\). Then: \\(N(t)\\sim \\operatorname{Poisson}(\\lambda t).\\) The waiting times between arrivals: \\(Y_1,Y_2,\\ldots\\) are iid exponential: \\(Y_i\\sim \\operatorname{Exp}(\\lambda).\\) The counting process can be represented as:\n\\[\nN(t)=\\max\\left\\{n:\\sum_{i=1}^n Y_i\\le t\\right\\}.\n\\]\nThus: \\(\\boxed{ \\text{Poisson counts correspond to exponential waiting times.} }\\). This is exactly why a Poisson random variable can be generated by simulating exponential waiting times until their cumulative sum exceeds the time interval. In finance, the Poisson variable might count the number of market orders in one minute, while the exponential variables represent the waiting times between those orders."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#exponential-to-gamma-relationship",
+    "href": "courses/EC58L/monte-carlo-interactive.html#exponential-to-gamma-relationship",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "5.1 Exponential-to-Gamma Relationship",
+    "text": "5.1 Exponential-to-Gamma Relationship\nIf \\(X_1,\\ldots,X_n\\overset{iid}{\\sim}\\operatorname{Exp}(\\lambda),\\) then:\n\\[\nS_n=\\sum_{i=1}^n X_i\\sim \\operatorname{Gamma}(n,\\lambda).\n\\]\nInterpretation: \\(X_1\\) is the waiting time until the first event. \\(S_n\\) is the waiting time until the (n)-th event. Thus:\n\\[\n\\boxed{\n\\text{Gamma distribution equals the sum of exponential waiting times.}\n}\n\\]\nIn finance, if trades arrive according to a Poisson process, the waiting time until the fifth trade has a Gamma distribution."
   },
   {
     "objectID": "courses/EC58L/monte-carlo-interactive.html#probability-integral-transform",
     "href": "courses/EC58L/monte-carlo-interactive.html#probability-integral-transform",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
     "section": "6.1 Probability Integral Transform",
-    "text": "6.1 Probability Integral Transform\nOne of the most fundamental results in stochastic simulation is the Probability Integral Transform. Suppose that: - \\(X\\) is a continuous random variable, - with cumulative distribution function (CDF) \\(F(x)\\). Define: \\[\nU=F(X)\n\\] Then: \\[\nU\\sim U(0,1)\n\\] meaning that \\(U\\) is uniformly distributed on the interval \\([0,1]\\). This result is extremely important because it tells us: &gt; Every continuous random variable can be transformed into a uniform random variable. Even more importantly, since \\(F\\) is invertible for continuous distributions, we can reverse the process: \\[\nX=F^{-1}(U)\n\\] where: \\[\nU\\sim U(0,1)\n\\] Thus: &gt; To simulate any continuous distribution, we only need: &gt; 1. Uniform random numbers, &gt; 2. The inverse CDF. This method is called:  # 6.2 Proof of the Probability Integral Transform Define: \\[\nU=F(X)\n\\] We compute the distribution function of \\(U\\): \\[\nF_U(y)=P(U\\le y)\n\\] Substitute \\(U=F(X)\\): \\[\n=P(F(X)\\le y)\n\\] Since \\(F\\) is monotonic increasing: \\[\n=P(X\\le F^{-1}(y))\n\\] Using the definition of the CDF: \\[\n=F(F^{-1}(y))\n\\] Therefore: \\[\nF_U(y)=y\n\\quad\\text{for}\\quad 0&lt;y&lt;1\n\\] which is exactly the CDF of a uniform random variable. Hence: \\[\nU\\sim U(0,1)\n\\]  # 6.3 Inverse Transform Method The result above can be reversed. If: \\[\nU\\sim U(0,1)\n\\] then: \\[\nX=F^{-1}(U)\n\\] has distribution function \\(F\\). Thus simulation reduces to: 1. Generate uniforms, 2. Apply the inverse CDF. This is one of the central ideas in computational statistics and MCMC.  # 6.3.1 Application 1: Exponential Distribution Suppose: \\[\nX\\sim \\text{Exp}(\\lambda)\n\\] with density: \\[\nf(x)=\\lambda e^{-\\lambda x},\n\\quad x&gt;0\n\\] The cumulative distribution function is: \\[\nF(x)=1-e^{-\\lambda x}\n\\] We now derive the inverse CDF. Start with: \\[\nu=1-e^{-\\lambda x}\n\\] Solve for \\(x\\). Step 1: \\[\n1-u=e^{-\\lambda x}\n\\] Step 2: Take logarithms: \\[\n\\log(1-u)=-\\lambda x\n\\] Step 3: Solve for \\(x\\): \\[\nx=-\\frac1\\lambda\\log(1-u)\n\\] Thus: \\[\nX=-\\frac1\\lambda\\log(1-U)\n\\] where: \\[\nU\\sim U(0,1)\n\\]  # Simplification Since: \\[\n1-U\\sim U(0,1)\n\\] we usually write: \\[\nX=-\\frac1\\lambda\\log(U)\n\\]\nThis means: &gt; Exponential random variables are generated by transforming uniform random variables. Thus: Uniform RNG \\(\\rightarrow\\) Inverse CDF \\(\\rightarrow\\) Exponential RNG ***\nGenerates: \\[\nU_1,\\dots,U_n\\sim U(0,1)\n\\] Then:\nx = -(1/lam)*np.log(u)\napplies the inverse CDF transformation: \\[\nX_i=-\\frac1\\lambda\\log(U_i)\n\\] Thus the simulated values follow: \\[\nX_i\\sim \\text{Exp}(\\lambda)\n\\]\n\n\n\n\n\n\nu = np.random.uniform(0,1,n) Generates:\n\\[\nU_1,\\dots,U_n \\sim U(0,1)\n\\]\nThen:\n\n\n\n\n\n\napplies the inverse CDF transformation:\n\\[\nX_i=-\\frac1\\lambda\\log(U_i)\n\\] Thus the simulated values follow:\n\\[\nX_i\\sim \\text{Exp}(\\lambda)\n\\]"
+    "text": "6.1 Probability Integral Transform\nOne of the most fundamental results in stochastic simulation is the Probability Integral Transform. Suppose that:\n\n\\(X\\) is a continuous random variable,\nwith cumulative distribution function (CDF) \\(F(x)\\).\n\nDefine \\(U=F(X)\\). Then: \\(U\\sim U(0,1)\\) meaning that \\(U\\) is uniformly distributed on the interval \\([0,1]\\). This result is extremely important because it tells us: every continuous random variable can be transformed into a uniform random variable. We can reverse the process using the generalized inverse of the CDF \\(F\\) (the ordinary inverse when the CDF is strictly increasing): \\(X=F^{-1}(U)\\) where \\(U\\sim U(0,1)\\). Thus, to simulate any continuous distribution, we only need:\n\nUniform random numbers.\nThe inverse CDF.\n\nThis method is called:"
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#a",
-    "href": "courses/EC58L/monte-carlo-interactive.html#a",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#proof-of-the-probability-integral-transform",
+    "href": "courses/EC58L/monte-carlo-interactive.html#proof-of-the-probability-integral-transform",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(a)",
-    "text": "9(a)\nShow that: \\[\nY=\\frac{X_2}{g'(X_1)}\n\\] has density: \\[\nf_Y(y)\n=\n\\frac{\nf^*(y)\n}{\n\\int f^*(u)\\,du\n}\n\\]"
+    "section": "6.2 Proof of the Probability Integral Transform",
+    "text": "6.2 Proof of the Probability Integral Transform\nDefine \\(U=F(X)\\) We compute the distribution function of \\(U\\): \\(F_U(y)=P(U\\le y)\\). Substitute \\(U=F(X)\\): \\(=P(F(X)\\le y)\\). Since \\(F\\) is monotonic increasing: \\(=P(X\\le F^{-1}(y))\\). Using the definition of the CDF: \\(=F(F^{-1}(y))\\). Therefore: \\(F_U(y)=y \\quad\\text{for}\\quad 0&lt;y&lt;1\\) which is exactly the CDF of a uniform random variable. Hence: \\(U\\sim U(0,1)\\)"
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#answer",
-    "href": "courses/EC58L/monte-carlo-interactive.html#answer",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-method",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "Answer",
-    "text": "Answer\nDefine: \\[\nY=\\frac{X_2}{g'(X_1)}\n\\] and introduce: \\[\nZ=X_1\n\\] Then: \\[\nX_1=Z\n\\] and: \\[\nX_2=Yg'(Z)\n\\]\nThe Jacobian matrix of the transformation: \\[\n(y,z)\\mapsto(x_1,x_2)\n\\] is: \\[\nJ=\n\\begin{pmatrix}\n\\partial x_1/\\partial y & \\partial x_1/\\partial z\\\\\n\\partial x_2/\\partial y & \\partial x_2/\\partial z\n\\end{pmatrix}\n=\n\\begin{pmatrix}\n0 & 1\\\\\ng'(z) & yg''(z)\n\\end{pmatrix}\n\\]\nThus: \\[\n|J|=g'(z)\n\\]\nSince: \\[\n(X_1,X_2)\n\\] is uniform on: \\[\nC_{f,g}\n\\] its density is: \\[\nf_{X_1,X_2}(x_1,x_2)=K\n\\] inside: \\[\nC_{f,g}\n\\] where: \\[\nK=\\frac{1}{\\operatorname{area}(C_{f,g})}\n\\]\nThe region condition becomes: \\[\n0&lt;z&lt;g^{-1}[cf^*(y)]\n\\] because: \\[\n\\frac{x_2}{g'(x_1)}\n=\n\\frac{yg'(z)}{g'(z)}\n=\ny\n\\]\nTherefore: \\[\nf_{Y,Z}(y,z)=Kg'(z),\n\\quad\n0&lt;z&lt;g^{-1}[cf^*(y)]\n\\]\nIntegrating out: \\[\nz\n\\] gives: \\[\nf_Y(y)\n=\n\\int_0^{g^{-1}[cf^*(y)]}Kg'(z)\\,dz\n\\]\nSince: \\[\n\\int_0^{g^{-1}[cf^*(y)]}g'(z)\\,dz\n=\ng(g^{-1}[cf^*(y)])-g(0)\n\\] and: \\[\ng(0)=0\n\\] we obtain: \\[\nf_Y(y)=Kcf^*(y)\n\\]\nThus: \\[\nf_Y(y)\\propto f^*(y)\n\\]\nAfter normalization: \\[\nf_Y(y)\n=\n\\frac{\nf^*(y)\n}{\n\\int f^*(u)\\,du\n}\n\\]"
+    "section": "6.3 Inverse Transform Method",
+    "text": "6.3 Inverse Transform Method\nThe result above can be reversed. If \\(U\\sim U(0,1)\\) then: \\(X=F^{-1}(U)\\) has distribution function \\(F\\). Thus simulation reduces to:\n\nGenerate uniforms,\nApply the inverse CDF.\n\nThis is one of the central ideas in computational statistics and MCMC.\n\n\n6.3.1 Application 1: Exponential Distribution\nSuppose \\(X\\sim \\text{Exp}(\\lambda)\\) with density: \\(f(x)=\\lambda e^{-\\lambda x}, \\quad x&gt;0\\). The cumulative distribution function is: \\(F(x)=1-e^{-\\lambda x}\\) We now derive the inverse CDF. Start with \\(u=1-e^{-\\lambda x}\\) Solve for \\(x\\). Step 1: \\(1-u=e^{-\\lambda x}\\) Step 2: Take logarithms: \\(\\log(1-u)=-\\lambda x\\) Step 3: Solve for \\(x\\): \\(x=-\\frac1\\lambda\\log(1-u)\\). Thus: \\(X=-\\frac1\\lambda\\log(1-U)\\) where \\(U\\sim U(0,1)\\)"
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#b",
-    "href": "courses/EC58L/monte-carlo-interactive.html#b",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#bivariate-techniques",
+    "href": "courses/EC58L/monte-carlo-interactive.html#bivariate-techniques",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(b)",
-    "text": "9(b)\nConsider the power family: \\[\ng(x)=\\frac{x^{r+1}}{r+1},\n\\quad r&gt;0\n\\] and: \\[\nc=\\frac{1}{r+1}\n\\]\nShow that if: \\[\nf^*(x)\n\\] and: \\[\nx^{r+1}[f^*(x)]^r\n\\] are bounded, then: \\[\na\n=\n\\sup_x\n[f^*(x)]^{1/(r+1)}\n\\] \\[\nb_1\n=\n\\inf_{x&lt;0}\nx[f^*(x)]^{r/(r+1)}\n\\] \\[\nb_2\n=\n\\sup_{x&gt;0}\nx[f^*(x)]^{r/(r+1)}\n\\] are well defined and: \\[\nC_{f,g}\n\\subset\n[0,a]\\times[b_1,b_2]\n\\]"
+    "section": "7.1 Bivariate Techniques",
+    "text": "7.1 Bivariate Techniques\nSuppose \\((X_1,X_2)\\) has joint density: \\(f_X(x_1,x_2)\\) Suppose we define a transformation: \\((Y_1,Y_2)=g(X_1,X_2)\\) where \\(g:\\mathbb{R}^2\\to\\mathbb{R}^2\\) is:\n\none-to-one,\ndifferentiable,\ninvertible.\n\nLet the inverse transformation be: \\((X_1,X_2)=g^{-1}(Y_1,Y_2)\\). Then the density of \\((Y_1,Y_2)\\) is: \\(f_Y(y_1,y_2) = f_X(g^{-1}(y_1,y_2)) |J|\\) where:\n\\[\nJ=\n\\begin{vmatrix}\n\\frac{\\partial x_1}{\\partial y_1} & \\frac{\\partial x_2}{\\partial y_1}\\\\\n\\frac{\\partial x_1}{\\partial y_2} & \\frac{\\partial x_2}{\\partial y_2}\n\\end{vmatrix}\n\\]\nis the Jacobian determinant. This is the multidimensional change-of-variables formula. Difficult distributions can often be generated by transforming simple distributions in\n\nMonte Carlo simulation,\nMCMC,\nBayesian computation,\nparticle filtering,\ncopulas,\nstochastic volatility models."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#answer-1",
-    "href": "courses/EC58L/monte-carlo-interactive.html#answer-1",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#precision-parametrization",
+    "href": "courses/EC58L/monte-carlo-interactive.html#precision-parametrization",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "Answer",
-    "text": "Answer\nFor: \\[\ng(x)=\\frac{x^{r+1}}{r+1}\n\\] we have: \\[\ng'(x)=x^r\n\\] and: \\[\ng^{-1}(z)\n=\n[(r+1)z]^{1/(r+1)}\n\\]\nTaking: \\[\nc=\\frac{1}{r+1}\n\\] gives: \\[\ng^{-1}[cf^*(y)]\n=\n[f^*(y)]^{1/(r+1)}\n\\]\nThe region becomes: \\[\nC_{f,g}\n=\n\\left\\{\n(x_1,x_2):\n0&lt;x_1&lt;[f^*(y)]^{1/(r+1)},\n\\quad\ny=\\frac{x_2}{x_1^r}\n\\right\\}\n\\]\nSince: \\[\n0&lt;x_1&lt;[f^*(y)]^{1/(r+1)}\n\\] we obtain: \\[\nx_1\\le\n\\sup_y[f^*(y)]^{1/(r+1)}\n\\]\nThus define: \\[\na\n=\n\\sup_x[f^*(x)]^{1/(r+1)}\n\\]\nNext: \\[\ny=\\frac{x_2}{x_1^r}\n\\] so: \\[\nx_2=yx_1^r\n\\]\nBecause: \\[\nx_1^r\n\\le\n[f^*(y)]^{r/(r+1)}\n\\] we obtain: \\[\nx_2\n\\le\ny[f^*(y)]^{r/(r+1)}\n\\] for: \\[\ny&gt;0\n\\] and: \\[\nx_2\n\\ge\ny[f^*(y)]^{r/(r+1)}\n\\] for: \\[\ny&lt;0\n\\]\nTherefore define: \\[\nb_1\n=\n\\inf_{x&lt;0}\nx[f^*(x)]^{r/(r+1)}\n\\] and: \\[\nb_2\n=\n\\sup_{x&gt;0}\nx[f^*(x)]^{r/(r+1)}\n\\]\nIf: \\[\nf^*(x)\n\\] and: \\[\nx^{r+1}[f^*(x)]^r\n\\] are bounded, then: \\[\na&lt;\\infty,\n\\quad\nb_1&gt;-\\infty,\n\\quad\nb_2&lt;\\infty\n\\]\nTherefore: \\[\nC_{f,g}\n\\subset\n[0,a]\\times[b_1,b_2]\n\\]"
+    "section": "8.1 Precision Parametrization",
+    "text": "8.1 Precision Parametrization\nIn Bayesian econometrics it is often convenient to define \\(\\phi=\\frac{1}{\\sigma^2}\\) called the precision parameter. Then the density becomes:\n\\[\nf(x)\n=\n\\left(\n\\frac{\\phi}{2\\pi}\n\\right)^{1/2}\n\\exp\\left(\n-\\frac{\\phi}{2}(x-\\mu)^2\n\\right)\n\\]\nPrecision is widely used in:\n\nBayesian regression,\nGibbs sampling,\nGaussian Markov random fields,\nstochastic volatility models.\n\nAs you might know by now, the normal distribution is the most important distribution, therefore fast Gaussian simulation is essential. Unfortunately: inverse CDF methods are computationally difficult for normals therefore\n\ntherefore special algorithms are needed."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#c",
-    "href": "courses/EC58L/monte-carlo-interactive.html#c",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#box-muller-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#box-muller-method",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(c)",
-    "text": "9(c)\nShow that the acceptance probability of a point uniformly generated in: \\[\n[0,a]\\times[b_1,b_2]\n\\] is: \\[\n\\frac{\n\\int f^*(x)\\,dx\n}{\n(r+1)a(b_2-b_1)\n}\n\\]"
+    "section": "8.2 Box-Muller Method",
+    "text": "8.2 Box-Muller Method\nThe Box-Muller method generates standard normal random variables from uniform random variables. The starting point is: \\(U_1,U_2\\sim U(0,1)\\) independently, where \\(U(0,1)\\) denotes the uniform distribution on \\([0,1]\\). This means:\n\n\\(U_1\\) and \\(U_2\\) are random numbers between \\(0\\) and \\(1\\),\nevery interval of equal length inside \\([0,1]\\) has equal probability,\nthe variables are independent: \\(p(U_1,U_2)=p(U_1)p(U_2)\\)\n\nThe goal is to transform these uniform variables into independent standard normal random variables: \\(X_1,X_2\\sim N(0,1)\\) Define \\(R=\\sqrt{-2\\log(U_1)}\\) and \\(\\Theta=2\\pi U_2\\). Then: \\(X_1=R\\cos(\\Theta)\\) \\(X_2=R\\sin(\\Theta)\\). Substituting \\(R\\) and \\(\\Theta\\) gives: \\(X_1=\\sqrt{-2\\log(U_1)}\\cos(2\\pi U_2)\\) \\(X_2=\\sqrt{-2\\log(U_1)}\\sin(2\\pi U_2)\\). Then: \\(X_1,X_2\\sim N(0,1)\\) independently.\n\n8.2.1 Derivation of the Box–Muller Transformation\nThe Box-Muller construction generates normal random variables by transforming uniform random variables into polar coordinates.\nSuppose \\(X_1,X_2\\) are independent standard normal random variables: \\(X_1,X_2\\sim N(0,1)\\) Their joint density is:\n\\[\nf(x_1,x_2)\n=\n\\frac{1}{2\\pi}\n\\exp\\left(\n-\\frac{x_1^2+x_2^2}{2}\n\\right)\n\\]\nThe quantity: \\(x_1^2+x_2^2\\) depends only on the distance from the origin. This rotational symmetry suggests rewriting the problem in polar coordinates.\nDefine \\(X_1=r\\cos\\theta\\) \\(X_2=r\\sin\\theta\\) where \\(r=\\sqrt{x_1^2+x_2^2}\\) is the distance from the origin and \\(\\theta\\) is the angle.\nFrom the trigonometric identity: \\(\\cos^2\\theta+\\sin^2\\theta=1\\) we obtain: \\(X_1^2+X_2^2 = r^2\\cos^2\\theta+r^2\\sin^2\\theta = r^2\\). Therefore the Gaussian kernel becomes: \\(\\exp\\left( -\\frac{r^2}{2} \\right)\\) To transform densities correctly, we must compute the Jacobian determinant.\nThe transformation matrix is:\n\\[\n\\frac{\\partial(x_1,x_2)}{\\partial(r,\\theta)}\n=\n\\begin{pmatrix}\n\\partial x_1/\\partial r & \\partial x_1/\\partial\\theta\\\\\n\\partial x_2/\\partial r & \\partial x_2/\\partial\\theta\n\\end{pmatrix}\n\\]\nUsing: \\(x_1=r\\cos\\theta\\) \\(x_2=r\\sin\\theta\\) the derivatives are: \\(\\frac{\\partial x_1}{\\partial r}=\\cos\\theta\\) \\(\\frac{\\partial x_1}{\\partial\\theta}=-r\\sin\\theta\\) \\(\\frac{\\partial x_2}{\\partial r}=\\sin\\theta\\) \\(\\frac{\\partial x_2}{\\partial\\theta}=r\\cos\\theta\\). Thus:\n\\[\nJ=\n\\begin{pmatrix}\n\\cos\\theta & -r\\sin\\theta\\\\\n\\sin\\theta & r\\cos\\theta\n\\end{pmatrix}\n\\]\nIts determinant is: \\(|J| = r\\cos^2\\theta+r\\sin^2\\theta\\). Using: \\(\\cos^2\\theta+\\sin^2\\theta=1\\) gives: \\(|J|=r\\). Therefore the transformed density is:\n\\[\nf(r,\\theta)\n=\n\\frac{1}{2\\pi}\ne^{-r^2/2}\nr,\n\\quad r&gt;0,\n\\quad 0\\le\\theta&lt;2\\pi\n\\]\nNow observe an important factorization: \\(f(r,\\theta) = \\left( re^{-r^2/2} \\right) \\left( \\frac{1}{2\\pi} \\right)\\). The dependence on \\(r\\) and \\(\\theta\\) separates completely.\nThis implies: \\(R\\) and \\(\\Theta\\) are independent.\nThe angular density is:\n\\[\nf_\\Theta(\\theta)=\\frac{1}{2\\pi},\n\\quad 0\\le\\theta&lt;2\\pi\n\\]\nThus: \\(\\Theta\\sim U(0,2\\pi)\\). The radial density is: \\(f_R(r)=re^{-r^2/2}, \\quad r&gt;0\\) To understand this radial distribution more clearly, define \\(W=R^2\\). Then: \\(R=\\sqrt{W}\\) and \\(\\frac{dr}{dw} = \\frac{1}{2\\sqrt{w}}\\). Using change of variables: \\(f_W(w) = f_R(\\sqrt{w}) \\left| \\frac{dr}{dw} \\right|\\). Substitute: \\(f_W(w) = \\left( \\sqrt{w}e^{-w/2} \\right) \\left( \\frac{1}{2\\sqrt{w}} \\right)\\). The: \\(\\sqrt{w}\\) terms cancel: \\(f_W(w) = \\frac12 e^{-w/2}, \\quad w&gt;0\\). This is the exponential density with rate: \\(\\lambda=\\frac12\\). Therefore: \\(R^2\\sim \\operatorname{Exp}\\left(\\frac12\\right)\\). Now recall the inverse-transform representation of an exponential random variable.\nIf \\(U\\sim U(0,1)\\) then: \\(X=-\\frac1\\lambda\\log(U)\\) follows: \\(\\operatorname{Exp}(\\lambda)\\) Setting: \\(\\lambda=\\frac12\\) gives: \\(R^2=-2\\log(U_1)\\). Taking square roots: \\(R=\\sqrt{-2\\log(U_1)}\\) Next, generate the angle using: \\(U_2\\sim U(0,1)\\) Multiplying by: \\(2\\pi\\) rescales the interval \\([0,1]\\) into: \\([0,2\\pi]\\). Thus: \\(\\Theta=2\\pi U_2\\) satisfies: \\(\\Theta\\sim U(0,2\\pi)\\) Finally substitute these simulated polar coordinates into: \\(X_1=R\\cos\\Theta\\) \\(X_2=R\\sin\\Theta\\). Therefore: \\(X_1 = \\sqrt{-2\\log(U_1)} \\cos(2\\pi U_2)\\) \\(X_2 = \\sqrt{-2\\log(U_1)} \\sin(2\\pi U_2)\\). The resulting variables are independent: \\(N(0,1)\\) random variables because the construction exactly reproduces the polar-coordinate structure of the bivariate Gaussian density.\n\n\n8.2.3 Algorithm\nStep 1: Generate two independent uniforms: \\(U_1,U_2\\sim U(0,1)\\) Step 2: Compute the radius: \\(R=\\sqrt{-2\\log(U_1)}\\) Step 3: Compute the angle: \\(\\Theta=2\\pi U_2\\) Step 4: Convert polar coordinates into Cartesian coordinates: \\(X_1=R\\cos(\\Theta)\\) \\(X_2=R\\sin(\\Theta)\\) Step 5: Return \\(X_1,X_2\\sim N(0,1)\\)\n\n\n8.2.4 Monte Carlo Simulation of Gaussian Return Shocks\nIn a return equation: \\(r_t=\\mu+\\sigma\\varepsilon_t\\) where \\(\\varepsilon_t\\sim N(0,1)\\) Box-Muller gives a direct simulation method for the shock \\(\\varepsilon_t\\). Once \\(\\varepsilon_t\\) is generated, the simulated return is: \\(r_t=\\mu+\\sigma X_t\\) where \\(X_t\\) is one of the standard normal draws produced by the Box-Muller transformation.\nThis transformation produces independent standard normals. The transformation changes area elements. The Jacobian corrects for:\n\nstretching,\ncompression,\nrotation\n\ncaused by the transformation. Without the Jacobian: the transformed density would not integrate to one."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#answer-2",
-    "href": "courses/EC58L/monte-carlo-interactive.html#answer-2",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#central-limit-theorem-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#central-limit-theorem-method",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "Answer",
-    "text": "Answer\nThe rectangle: \\[\n[0,a]\\times[b_1,b_2]\n\\] has area: \\[\na(b_2-b_1)\n\\]\nTherefore: \\[\nP(\\text{accept})\n=\n\\frac{\n\\operatorname{area}(C_{f,g})\n}{\na(b_2-b_1)\n}\n\\]\nThe area of: \\[\nC_{f,g}\n\\] is: \\[\n\\operatorname{area}(C_{f,g})\n=\n\\int\n\\int_0^{g^{-1}[cf^*(y)]}\ng'(z)\\,dz\\,dy\n\\]\nSince: \\[\n\\int_0^{g^{-1}[cf^*(y)]}g'(z)\\,dz\n=\ncf^*(y)\n\\] we obtain: \\[\n\\operatorname{area}(C_{f,g})\n=\nc\\int f^*(y)\\,dy\n\\]\nFor: \\[\nc=\\frac{1}{r+1}\n\\] this becomes: \\[\n\\operatorname{area}(C_{f,g})\n=\n\\frac{1}{r+1}\n\\int f^*(y)\\,dy\n\\]\nHence: \\[\nP(\\text{accept})\n=\n\\frac{\n\\int f^*(x)\\,dx\n}{\n(r+1)a(b_2-b_1)\n}\n\\]"
+    "section": "8.3 Central Limit Theorem Method",
+    "text": "8.3 Central Limit Theorem Method\nAnother way to generate approximate standard normal random variables uses the Central Limit Theorem. Suppose \\(U_1,\\dots,U_n\\sim U(0,1)\\) independently. For a uniform random variable: \\(\\mathbb{E}[U_i]=\\frac{1}{2}\\) and \\(\\operatorname{Var}(U_i)=\\frac{1}{12}\\) Define the sample mean:\n\\[\n\\bar U=\\frac{1}{n}\\sum_{i=1}^n U_i\n\\]\nBy the Central Limit Theorem: \\(\\frac{\\bar U-\\mathbb{E}[U_i]}{\\sqrt{\\operatorname{Var}(U_i)/n}} \\approx N(0,1)\\). Substituting \\(\\mathbb{E}[U_i]=1/2\\) and \\(\\operatorname{Var}(U_i)=1/12\\) gives: \\(\\frac{\\bar U-\\frac{1}{2}}{\\sqrt{\\frac{1}{12n}}} \\approx N(0,1)\\) Equivalently: \\(\\sqrt{n}\\frac{\\bar U-\\frac{1}{2}}{\\sqrt{1/12}} \\approx N(0,1)\\). Since:\n\\[\n\\bar U=\\frac{1}{n}\\sum_{i=1}^n U_i\n\\]\nwe can write:\n\\[\n\\sqrt{n}\\frac{\\frac{1}{n}\\sum_{i=1}^n U_i-\\frac{1}{2}}{\\sqrt{1/12}}\n\\approx N(0,1)\n\\]\nThis simplifies to:\n\\[\n\\frac{\\sum_{i=1}^n U_i-\\frac{n}{2}}{\\sqrt{n/12}}\n\\approx N(0,1)\n\\]"
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#d",
-    "href": "courses/EC58L/monte-carlo-interactive.html#d",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#the-case-n12",
+    "href": "courses/EC58L/monte-carlo-interactive.html#the-case-n12",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(d)",
-    "text": "9(d)\nFor: \\[\nf^*(x)=e^{-x^2/2}\n\\] show that: \\[\na=1\n\\] and: \\[\nb_2=-b_1=\\sqrt{\\frac{r+1}{re}}\n\\]\nShow further that the acceptance probability is maximized for: \\[\nr=\\frac12\n\\]"
+    "section": "8.4 The Case \\(n=12\\)",
+    "text": "8.4 The Case \\(n=12\\)\nA convenient historical choice is: \\(n=12\\). Then: \\(\\sqrt{\\frac{n}{12}}=1\\) because \\(\\sqrt{\\frac{12}{12}}=1\\). Therefore:\n\\[\n\\frac{\\sum_{i=1}^{12}U_i-6}{1}\n\\approx N(0,1)\n\\]\nso:\n\\[\nX=\\sum_{i=1}^{12}U_i-6\n\\]\napproximately follows: \\(N(0,1)\\)\n\n8.4.1 Algorithm\nStep 1: Generate twelve independent uniforms: \\(U_1,\\dots,U_{12}\\sim U(0,1)\\) Step 2: Sum them:\n\\[\nS=\\sum_{i=1}^{12}U_i\n\\]\nStep 3: Center the sum by subtracting its mean: \\(\\mathbb{E}[S]=12\\cdot\\frac{1}{2}=6\\) Step 4: Since \\(\\operatorname{Var}(S)=12\\cdot\\frac{1}{12}=1\\) no additional scaling is needed. Step 5: Return \\(X=S-6\\). Then: \\(X\\approx N(0,1)\\)\n\n\n8.4.2 Central Limit Approximation\nEach uniform draw is bounded between \\(0\\) and \\(1\\). When many independent bounded random variables are added together, their centered and scaled sum becomes approximately Gaussian. The approximation comes from aggregation:\n\\[\nS_n=\\sum_{i=1}^n U_i\n\\]\nhas mean: \\(\\mathbb{E}[S_n]=\\frac{n}{2}\\) and variance: \\(\\operatorname{Var}(S_n)=\\frac{n}{12}\\). Thus the standardized sum: \\(\\frac{S_n-\\frac{n}{2}}{\\sqrt{n/12}}\\) is approximately standard normal.\n\n\n8.4.3 Limitations of the Uniform-Sum Approximation\nThe CLT method is simple but not accurate in the tails. The reason is that:\n\\[\n\\sum_{i=1}^{12}U_i\n\\]\nis bounded:\n\\[\n0\\le \\sum_{i=1}^{12}U_i\\le 12\n\\]\nTherefore: \\(-6\\le X\\le 6\\). A true standard normal random variable has unbounded support: \\(-\\infty&lt;X&lt;\\infty\\). Thus this method cannot generate extreme normal draws beyond \\(-6\\) or \\(6\\). More importantly, even inside that range, the tail probabilities are only approximate. For simulations where rare events matter, such as:\n\nlarge asset losses,\ndefault thresholds,\noption payoffs far out of the money,\ntail risk measures,\n\nthis approximation can be misleading.\n\n\n8.4.5 Aggregation of Independent Shocks\nSuppose a financial shock is modeled as the aggregation of many small independent micro-shocks:\n\\[\n\\varepsilon_t=\\sum_{i=1}^n \\eta_{it}\n\\]\nwhere each \\(\\eta_{it}\\) is small and independent. The CLT explains why such an aggregate shock may be approximately Gaussian after centering and scaling. The simulation method reverses this logic: it creates an approximate Gaussian draw by adding independent uniforms and standardizing the sum.\n\n\n\n\n\n\nu = np.random.uniform(0,1,size=(sample_size,n_uniforms)) generates a matrix of uniforms: \\(U_{ij}\\sim U(0,1)\\) where each row contains twelve independent uniform draws. x = np.sum(u,axis=1)-6\ncomputes:\n\\[\nX_i=\\sum_{j=1}^{12}U_{ij}-6\n\\]\nThe subtraction by \\(6\\) centers the sum because:\n\\[\n\\mathbb{E}\\left[\\sum_{j=1}^{12}U_{ij}\\right]=6\n\\]\nThe variance is exactly one in this twelve-uniform construction because:\n\\[\n\\operatorname{Var}\\left(\\sum_{j=1}^{12}U_{ij}\\right)=1\n\\]\nTherefore: \\(X_i\\approx N(0,1)\\)"
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#answer-3",
-    "href": "courses/EC58L/monte-carlo-interactive.html#answer-3",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#construction-of-the-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#construction-of-the-method",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "Answer",
-    "text": "Answer\nSince: \\[\nf^*(x)=e^{-x^2/2}\n\\] we have: \\[\na\n=\n\\sup_x\ne^{-x^2/[2(r+1)]}\n=\n1\n\\] because the maximum occurs at: \\[\nx=0\n\\]\nNext: \\[\nb_2\n=\n\\sup_{x&gt;0}\nxe^{-rx^2/[2(r+1)]}\n\\]\nDefine: \\[\nm(x)=xe^{-rx^2/[2(r+1)]}\n\\]\nThen: \\[\n\\log m(x)\n=\n\\log x-\\frac{rx^2}{2(r+1)}\n\\]\nDifferentiate: \\[\n\\frac{d}{dx}\\log m(x)\n=\n\\frac{1}{x}-\\frac{rx}{r+1}\n\\]\nSetting equal to zero: \\[\n\\frac{1}{x}\n=\n\\frac{rx}{r+1}\n\\]\nThus: \\[\nx^2=\\frac{r+1}{r}\n\\]\nHence: \\[\nx^*\n=\n\\sqrt{\\frac{r+1}{r}}\n\\]\nTherefore: \\[\nb_2\n=\nx^*e^{-1/2}\n=\n\\sqrt{\\frac{r+1}{re}}\n\\]\nBy symmetry: \\[\nb_1=-b_2\n\\]\nThus: \\[\nb_2-b_1\n=\n2\\sqrt{\\frac{r+1}{re}}\n\\]\nUsing part (c): \\[\nP(\\text{accept})\n=\n\\frac{\n\\sqrt{2\\pi}\n}{\n(r+1)\\cdot2\\sqrt{(r+1)/(re)}\n}\n\\]\nThus: \\[\nP(\\text{accept})\n=\n\\frac{\n\\sqrt{2\\pi re}\n}{\n2(r+1)^{3/2}\n}\n\\]\nTo maximize: \\[\nP(r)\n\\] maximize: \\[\n\\log P(r)\n=\n\\frac12\\log r\n-\n\\frac32\\log(r+1)\n+C\n\\]\nDifferentiate: \\[\n\\frac{d}{dr}\\log P(r)\n=\n\\frac{1}{2r}\n-\n\\frac{3}{2(r+1)}\n\\]\nSetting equal to zero: \\[\n\\frac{1}{2r}\n=\n\\frac{3}{2(r+1)}\n\\]\nTherefore: \\[\nr+1=3r\n\\] so: \\[\nr=\\frac12\n\\]\nAt: \\[\nr=\\frac12\n\\] the acceptance probability is approximately: \\[\n0.731\n\\]"
+    "section": "9.1 Construction of the Method",
+    "text": "9.1 Construction of the Method\nDefine the region: \\(C_f= \\left\\{ (x_1,x_2): 0&lt;x_1&lt;\\sqrt{f^*(x_2/x_1)} \\right\\}\\) Suppose \\((X_1,X_2)\\) is uniformly distributed on \\(C_f\\) Define \\(Y=\\frac{X_2}{X_1}\\). Then: \\(Y\\) has density:\n\\[\nf(y)=\\frac{f^*(y)}{\\int f^*(u)\\,du}\n\\]\nThus: instead of normalizing the density analytically, the geometry of the region automatically generates the correct distribution."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#e",
-    "href": "courses/EC58L/monte-carlo-interactive.html#e",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(e)",
-    "text": "9(e)\nConsider the generation of a vector: \\[\n(X_1,\\dots,X_d,X_{d+1})'\n\\] uniformly distributed in the region: \\[\nC_f=\n\\left\\{\n(x_1,\\dots,x_d,x_{d+1}):\n0&lt;x_{d+1}&lt;[f^*(y_1,\\dots,y_d)]^{1/(d+1)}\n\\right\\}\n\\] where: \\[\ny_i=\\frac{x_i}{x_{d+1}},\n\\quad i=1,\\dots,d\n\\] Show that: \\[\nY=(Y_1,\\dots,Y_d)'\n\\] has joint density: \\[\nf_Y(y)=\\frac{f^*(y)}{\\int f^*(u)\\,du}\n\\] ## Answer Define: \\[\nZ=X_{d+1}\n\\] and: \\[\nY_i=\\frac{X_i}{X_{d+1}},\n\\quad i=1,\\dots,d\n\\] Then: \\[\nX_i=Y_iZ,\n\\quad i=1,\\dots,d\n\\] and: \\[\nX_{d+1}=Z\n\\] The transformation from: \\[\n(y_1,\\dots,y_d,z)\n\\] to: \\[\n(x_1,\\dots,x_d,x_{d+1})\n\\] is: \\[\nx_i=y_iz,\n\\quad i=1,\\dots,d\n\\] \\[\nx_{d+1}=z\n\\] The Jacobian determinant is: \\[\n|J|=z^d\n\\] Since: \\[\n(X_1,\\dots,X_d,X_{d+1})\n\\] is uniformly distributed on: \\[\nC_f\n\\] its joint density is constant: \\[\nK\n\\] inside: \\[\nC_f\n\\] The region condition becomes: \\[\n0&lt;z&lt;[f^*(y)]^{1/(d+1)}\n\\] Therefore: \\[\nf_{Y,Z}(y,z)=Kz^d,\n\\quad\n0&lt;z&lt;[f^*(y)]^{1/(d+1)}\n\\] Integrating out: \\[\nz\n\\] gives: \\[\nf_Y(y)=\\int_0^{[f^*(y)]^{1/(d+1)}}Kz^d\\,dz\n\\] Thus: \\[\nf_Y(y)=K\\left[\\frac{z^{d+1}}{d+1}\\right]_0^{[f^*(y)]^{1/(d+1)}}\n\\] Hence: \\[\nf_Y(y)=\\frac{K}{d+1}f^*(y)\n\\] Therefore: \\[\nf_Y(y)\\propto f^*(y)\n\\] After normalization: \\[\nf_Y(y)=\\frac{f^*(y)}{\\int f^*(u)\\,du}\n\\] ## Note on the exponent For the proof above, the required exponent is: \\[\n\\frac{1}{d+1}\n\\] If the region is written with: \\[\n\\frac{1}{rd+1}\n\\] while still defining: \\[\ny_i=\\frac{x_i}{x_{d+1}}\n\\] then the marginal density becomes proportional to: \\[\n[f^*(y)]^{(d+1)/(rd+1)}\n\\] not: \\[\nf^*(y)\n\\] Thus, to obtain exactly: \\[\nf_Y(y)\\propto f^*(y)\n\\] one must either use the exponent: \\[\n\\frac{1}{d+1}\n\\] or modify the transformation consistently with the generalized power-ratio construction."
+    "section": "9.2 Geometric Interpretation",
+    "text": "9.2 Geometric Interpretation\nThe algorithm works geometrically. Step 1: Construct a curved region: \\(C_f\\) whose boundary depends on \\(\\sqrt{f^*(y)}\\) Step 2: Generate points: \\((X_1,X_2)\\) uniformly inside the region. Step 3: Project each point using: \\(Y=\\frac{X_2}{X_1}\\). The resulting ratios follow the target density. Thus: the probability distribution emerges from the geometry of the admissible region. High-density regions of \\(f^*(y)\\) produce wider parts of \\(C_f\\) and therefore receive more sampled points."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#f",
-    "href": "courses/EC58L/monte-carlo-interactive.html#f",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#derivation-of-the-ratio-of-uniforms-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#derivation-of-the-ratio-of-uniforms-method",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "9(f)",
-    "text": "9(f)\nShow that if: \\[\nf^*(x)\n\\] and: \\[\nx_i^{rd+1}[f^*(x)]^r\n\\] are bounded, with: \\[\nx=(x_1,\\dots,x_d)'\n\\] then the constants: \\[\na=\\sup_x[f^*(x)]^{1/(rd+1)}\n\\] \\[\nb_{1i}=\\inf_{x_i&lt;0}x_i[f^*(x)]^{r/(rd+1)}\n\\] and: \\[\nb_{2i}=\\sup_{x_i&gt;0}x_i[f^*(x)]^{r/(rd+1)}\n\\] are well defined and: \\[\nC_{f,g}\\subset\\prod_{i=1}^d[b_{1i},b_{2i}]\\times[0,a]\n\\] ## Answer The generalized multivariate ratio-of-uniforms region is: \\[\nC_{f,g}\n=\n\\left\\{\n(x_1,\\dots,x_d,x_{d+1}):\n0&lt;x_{d+1}&lt;[f^*(y)]^{1/(rd+1)}\n\\right\\}\n\\] where: \\[\ny_i=\\frac{x_i}{x_{d+1}^r},\n\\quad i=1,\\dots,d\n\\] First consider the last coordinate: \\[\nx_{d+1}\n\\] Since: \\[\n0&lt;x_{d+1}&lt;[f^*(y)]^{1/(rd+1)}\n\\] we have: \\[\n0&lt;x_{d+1}\\le \\sup_y[f^*(y)]^{1/(rd+1)}\n\\] Therefore: \\[\n0&lt;x_{d+1}\\le a\n\\] where: \\[\na=\\sup_x[f^*(x)]^{1/(rd+1)}\n\\] If: \\[\nf^*(x)\n\\] is bounded, then: \\[\na&lt;\\infty\n\\] so \\(a\\) is well defined. Now consider coordinate: \\[\nx_i\n\\] Since: \\[\ny_i=\\frac{x_i}{x_{d+1}^r}\n\\] we can write: \\[\nx_i=y_ix_{d+1}^r\n\\] Using: \\[\nx_{d+1}&lt;[f^*(y)]^{1/(rd+1)}\n\\] we obtain: \\[\nx_{d+1}^r&lt;[f^*(y)]^{r/(rd+1)}\n\\] Thus: \\[\nx_i=y_ix_{d+1}^r\n\\] implies: \\[\nx_i\\le y_i[f^*(y)]^{r/(rd+1)}\n\\] when: \\[\ny_i&gt;0\n\\] and: \\[\nx_i\\ge y_i[f^*(y)]^{r/(rd+1)}\n\\] when: \\[\ny_i&lt;0\n\\] Therefore the lower and upper coordinate bounds are: \\[\nb_{1i}=\\inf_{y_i&lt;0}y_i[f^*(y)]^{r/(rd+1)}\n\\] and: \\[\nb_{2i}=\\sup_{y_i&gt;0}y_i[f^*(y)]^{r/(rd+1)}\n\\] Equivalently, writing the generic argument as \\(x\\): \\[\nb_{1i}=\\inf_{x_i&lt;0}x_i[f^*(x)]^{r/(rd+1)}\n\\] and: \\[\nb_{2i}=\\sup_{x_i&gt;0}x_i[f^*(x)]^{r/(rd+1)}\n\\] The boundedness condition: \\[\nx_i^{rd+1}[f^*(x)]^r\n\\] ensures that: \\[\nx_i[f^*(x)]^{r/(rd+1)}\n\\] is bounded in the relevant tails. Indeed: \\[\n\\left|x_i[f^*(x)]^{r/(rd+1)}\\right|^{rd+1}\n=\n|x_i|^{rd+1}[f^*(x)]^r\n\\] Thus, if: \\[\n|x_i|^{rd+1}[f^*(x)]^r\n\\] is bounded, then: \\[\nx_i[f^*(x)]^{r/(rd+1)}\n\\] is also bounded. Hence: \\[\n-\\infty&lt;b_{1i}&lt;\\infty\n\\] and: \\[\n-\\infty&lt;b_{2i}&lt;\\infty\n\\] so the constants are well defined. Combining the bounds: \\[\nb_{1i}\\le x_i\\le b_{2i},\n\\quad i=1,\\dots,d\n\\] and: \\[\n0&lt;x_{d+1}\\le a\n\\] we obtain: \\[\nC_{f,g}\\subset\\prod_{i=1}^d[b_{1i},b_{2i}]\\times[0,a]\n\\] This proves the required bounding rectangle result."
+    "section": "9.3 Derivation of the Ratio-of-Uniforms Method",
+    "text": "9.3 Derivation of the Ratio-of-Uniforms Method\nDefine \\(Y=\\frac{X_2}{X_1}\\) and \\(Z=X_1\\). Then: \\(X_1=Z\\) \\(X_2=YZ\\). The Jacobian matrix is:\n\\[\nJ=\n\\begin{pmatrix}\n\\partial X_1/\\partial Y & \\partial X_1/\\partial Z\\\\\n\\partial X_2/\\partial Y & \\partial X_2/\\partial Z\n\\end{pmatrix}\n=\n\\begin{pmatrix}\n0 & 1\\\\\nZ & Y\n\\end{pmatrix}\n\\]\nThus: \\(|J|=Z\\). Because \\((X_1,X_2)\\) is uniform on \\(C_f\\) its joint density is constant: \\(f_{X_1,X_2}(x_1,x_2)=k\\) inside the region. Transforming variables gives: \\(f_{Y,Z}(y,z)=kz\\). Now determine the admissible values of \\(z\\) From \\(0&lt;x_1&lt;\\sqrt{f^*(x_2/x_1)}\\) substitute: \\(x_1=z\\) and \\(x_2=yz\\) to obtain: \\(0&lt;z&lt;\\sqrt{f^*(y)}\\). Therefore: \\(f_{Y,Z}(y,z)=kz, \\quad 0&lt;z&lt;\\sqrt{f^*(y)}\\). Integrating out \\(z\\) gives:\n\\[\nf_Y(y)\n=\n\\int_0^{\\sqrt{f^*(y)}}kz\\,dz\n\\]\nThus: \\(f_Y(y) = k\\frac{f^*(y)}{2}\\). Therefore: \\(f_Y(y)\\propto f^*(y)\\) which proves that: \\(Y\\) has the desired target density."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#answer-4",
-    "href": "courses/EC58L/monte-carlo-interactive.html#answer-4",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#advantages-of-ratio-of-uniforms-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#advantages-of-ratio-of-uniforms-sampling",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "Answer",
-    "text": "Answer"
+    "section": "9.4 Advantages of Ratio-of-Uniforms Sampling",
+    "text": "9.4 Advantages of Ratio-of-Uniforms Sampling\nThe method avoids:\n\nexplicit normalization,\ninversion of CDFs,\nanalytical integration.\n\nThis is useful when: \\(f^*(x)\\) is complicated but easy to evaluate numerically. For example: \\(p(\\theta|Y)\\propto L(Y|\\theta)p(\\theta)\\) may have no closed-form normalizing constant, yet evaluating: \\(L(Y|\\theta)p(\\theta)\\) at any parameter value is easy. The ratio-of-uniforms method therefore converts pointwise density evaluation into stochastic simulation."
   },
   {
-    "objectID": "courses/EC58L/monte-carlo-interactive.html#a-normal-gamma-case",
-    "href": "courses/EC58L/monte-carlo-interactive.html#a-normal-gamma-case",
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#bounding-rectangle",
+    "href": "courses/EC58L/monte-carlo-interactive.html#bounding-rectangle",
     "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
-    "section": "11(a) Normal-Gamma case",
-    "text": "11(a) Normal-Gamma case\nSuppose: \\[\nX_1|X_2\\sim N_d\\left(\\mu,\\frac{\\Sigma}{X_2}\\right)\n\\] and: \\[\nX_2\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu S}{2}\\right)\n\\] using the rate parameterization. We show that: \\[\nX_1\\sim t_\\nu(\\mu,S\\Sigma)\n\\] The conditional density is: \\[\nf(x_1|x_2)\n=\n(2\\pi)^{-d/2}\n\\left|\\frac{\\Sigma}{x_2}\\right|^{-1/2}\n\\exp\\left[\n-\\frac12(x_1-\\mu)'\n\\left(\\frac{\\Sigma}{x_2}\\right)^{-1}\n(x_1-\\mu)\n\\right]\n\\] Since: \\[\n\\left|\\frac{\\Sigma}{x_2}\\right|=x_2^{-d}|\\Sigma|\n\\] and: \\[\n\\left(\\frac{\\Sigma}{x_2}\\right)^{-1}=x_2\\Sigma^{-1}\n\\] we get: \\[\nf(x_1|x_2)\n=\n(2\\pi)^{-d/2}\n|\\Sigma|^{-1/2}\nx_2^{d/2}\n\\exp\\left[\n-\\frac{x_2}{2}Q\n\\right]\n\\] where: \\[\nQ=(x_1-\\mu)'\\Sigma^{-1}(x_1-\\mu)\n\\] The Gamma density of \\(X_2\\) is: \\[\nf(x_2)\n=\n\\frac{\n(\\nu S/2)^{\\nu/2}\n}{\n\\Gamma(\\nu/2)\n}\nx_2^{\\nu/2-1}\n\\exp\\left[\n-\\frac{\\nu S}{2}x_2\n\\right]\n\\] The marginal density of: \\[\nX_1\n\\] is: \\[\nf(x_1)=\\int_0^\\infty f(x_1|x_2)f(x_2)\\,dx_2\n\\] Substitute the two densities: \\[\nf(x_1)\n=\nC\n\\int_0^\\infty\nx_2^{(d+\\nu)/2-1}\n\\exp\\left[\n-\\frac12(Q+\\nu S)x_2\n\\right]\ndx_2\n\\] where: \\[\nC=\n(2\\pi)^{-d/2}\n|\\Sigma|^{-1/2}\n\\frac{(\\nu S/2)^{\\nu/2}}{\\Gamma(\\nu/2)}\n\\] Using: \\[\n\\int_0^\\infty x^{a-1}e^{-bx}\\,dx\n=\n\\frac{\\Gamma(a)}{b^a}\n\\] with: \\[\na=\\frac{\\nu+d}{2}\n\\] and: \\[\nb=\\frac{Q+\\nu S}{2}\n\\] we obtain: \\[\nf(x_1)\n=\nC\n\\frac{\n\\Gamma((\\nu+d)/2)\n}{\n[(Q+\\nu S)/2]^{(\\nu+d)/2}\n}\n\\] Rearrange: \\[\nQ+\\nu S=\\nu S\\left(1+\\frac{Q}{\\nu S}\\right)\n\\] Thus: \\[\nf(x_1)\n=\n\\frac{\n\\Gamma((\\nu+d)/2)\n}{\n\\Gamma(\\nu/2)(\\nu\\pi)^{d/2}|S\\Sigma|^{1/2}\n}\n\\left[\n1+\n\\frac{\n(x_1-\\mu)'(S\\Sigma)^{-1}(x_1-\\mu)\n}{\n\\nu\n}\n\\right]^{-(\\nu+d)/2}\n\\] This is the multivariate Student \\(t\\) density: \\[\nX_1\\sim t_\\nu(\\mu,S\\Sigma)\n\\] ## 11(b) Normal-Wishart case Suppose: \\[\nX_1|X_2\\sim N_d(\\mu,\\sigma^2X_2^{-1})\n\\] and: \\[\nX_2\\sim W_d\\left(\\frac{\\nu}{2},\\frac{\\nu S}{2}\\right)\n\\] in the book’s Wishart rate parameterization. We want to show: \\[\nX_1\\sim t_\\nu(\\mu,\\sigma^2S)\n\\] The conditional normal density is: \\[\nf(x_1|X_2)\n=\n(2\\pi)^{-d/2}\n|\\sigma^2X_2^{-1}|^{-1/2}\n\\exp\\left[\n-\\frac12(x_1-\\mu)'(\\sigma^2X_2^{-1})^{-1}(x_1-\\mu)\n\\right]\n\\] Since: \\[\n|\\sigma^2X_2^{-1}|=(\\sigma^2)^d|X_2|^{-1}\n\\] and: \\[\n(\\sigma^2X_2^{-1})^{-1}=\\frac{1}{\\sigma^2}X_2\n\\] we get: \\[\nf(x_1|X_2)\n=\n(2\\pi)^{-d/2}\n(\\sigma^2)^{-d/2}\n|X_2|^{1/2}\n\\exp\\left[\n-\\frac{1}{2\\sigma^2}(x_1-\\mu)'X_2(x_1-\\mu)\n\\right]\n\\] The Wishart density is: \\[\nf(X_2)\n\\propto\n|X_2|^{\\nu/2-(d+1)/2}\n\\exp\\left\\{-\\operatorname{tr}\\left[\\left(\\frac{\\nu S}{2}\\right)X_2\\right]\\right\\}\n\\] Multiplying gives: \\[\nf(x_1|X_2)f(X_2)\n\\propto\n|X_2|^{(\\nu+1)/2-(d+1)/2}\n\\exp\\left\\{\n-\\frac12\n\\operatorname{tr}\n\\left[\n\\left(\n\\nu S+\\frac{(x_1-\\mu)(x_1-\\mu)'}{\\sigma^2}\n\\right)\nX_2\n\\right]\n\\right\\}\n\\] Integrating out: \\[\nX_2\n\\] uses the Wishart normalizing integral and yields: \\[\nf(x_1)\n\\propto\n\\left|\n\\nu S+\n\\frac{(x_1-\\mu)(x_1-\\mu)'}{\\sigma^2}\n\\right|^{-(\\nu+1)/2}\n\\] Apply the matrix determinant lemma: \\[\n|A+uv'|=|A|(1+v'A^{-1}u)\n\\] with: \\[\nA=\\nu S\n\\] and: \\[\nuv'=\\frac{(x_1-\\mu)(x_1-\\mu)'}{\\sigma^2}\n\\] Then: \\[\n\\left|\n\\nu S+\n\\frac{(x_1-\\mu)(x_1-\\mu)'}{\\sigma^2}\n\\right|\n=\n|\\nu S|\n\\left[\n1+\n\\frac{(x_1-\\mu)'S^{-1}(x_1-\\mu)}\n{\\nu\\sigma^2}\n\\right]\n\\] Therefore the marginal kernel becomes: \\[\nf(x_1)\n\\propto\n\\left[\n1+\n\\frac{\n(x_1-\\mu)'(\\sigma^2S)^{-1}(x_1-\\mu)\n}{\n\\nu\n}\n\\right]^{-(\\nu+d)/2}\n\\] with the correct multivariate Student \\(t\\) normalizing constant: \\[\nX_1\\sim t_\\nu(\\mu,\\sigma^2S)\n\\] The normal-Wishart representation randomizes the full precision matrix rather than only a scalar precision. Integrating out the random precision matrix produces a multivariate Student \\(t\\) marginal distribution."
+    "section": "9.5 Bounding Rectangle",
+    "text": "9.5 Bounding Rectangle\nDirect simulation inside: \\(C_f\\) may itself be difficult because the region can have a complicated shape. Thus we construct a rectangle containing: \\(C_f\\) Suppose \\(C_f\\subseteq [0,a]\\times[b_1,b_2]\\) where \\(a=\\sqrt{\\sup_x f^*(x)}\\) \\(b_1=\\inf_{x&lt;0}x^2f^*(x)\\) \\(b_2=\\sup_{x&gt;0}x^2f^*(x)\\). Then the algorithm becomes: Step 1: Generate \\(U_1\\sim U(0,a)\\) and \\(U_2\\sim U(b_1,b_2)\\) Step 2: Check whether: \\((U_1,U_2)\\in C_f\\) Step 3: If yes, accept: \\(Y=\\frac{U_2}{U_1}\\). If not, reject and repeat. Thus the method becomes a rejection sampling algorithm."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#relation-to-rejection-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#relation-to-rejection-sampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "9.6 Relation to Rejection Sampling",
+    "text": "9.6 Relation to Rejection Sampling\nThe ratio-of-uniforms method belongs to a broader family of:\n\nrejection methods,\naccept-reject algorithms,\nenvelope methods.\n\nThe common idea is: simulate from an easy distribution, then reject observations that fall outside the admissible region. The geometry determines the target distribution implicitly."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#example-standard-normal-distribution",
+    "href": "courses/EC58L/monte-carlo-interactive.html#example-standard-normal-distribution",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "9.7 Example: Standard Normal Distribution",
+    "text": "9.7 Example: Standard Normal Distribution\nSuppose \\(f^*(x)=e^{-x^2/2}\\). Then: \\(C_f= \\left\\{ (u,v): 0&lt;u&lt;e^{-v^2/(2u^2)} \\right\\}\\) Generating points uniformly inside this region and computing: \\(Y=\\frac{v}{u}\\) produces: \\(Y\\sim N(0,1)\\). The Gaussian distribution therefore appears geometrically through the shape of \\(C_f\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#example-cauchy-distribution",
+    "href": "courses/EC58L/monte-carlo-interactive.html#example-cauchy-distribution",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "9.8 Example: Cauchy Distribution",
+    "text": "9.8 Example: Cauchy Distribution\nSuppose \\(f(x)=\\frac{1}{1+x^2}\\). Then the corresponding: \\(C_f\\) becomes a semicircular region. Uniform points inside the semicircle generate \\(Y=\\frac{X_2}{X_1}\\) with a Cauchy distribution. Unlike the Gaussian case:\n\nthe tails remain extremely heavy,\nlarge draws occur frequently,\nmoments such as the mean and variance do not exist."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#wakefield-gelfand-smith-generalization",
+    "href": "courses/EC58L/monte-carlo-interactive.html#wakefield-gelfand-smith-generalization",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "9.9 Wakefield-Gelfand-Smith Generalization",
+    "text": "9.9 Wakefield-Gelfand-Smith Generalization\nWakefield, Gelfand, and Smith generalized the method by replacing: \\(Y=\\frac{X_2}{X_1}\\) with \\(Y=\\frac{X_2}{g'(X_1)}\\) where \\(g\\) is increasing and differentiable. A common choice is: \\(g(x)=\\frac{x^{r+1}}{r+1}, \\quad r&gt;0\\). Then: \\(g'(x)=x^r\\) Special cases:\n\n\\(r=1\\) gives the original ratio-of-uniforms method,\n\\(r=0\\) gives a uniform-envelope method.\n\nThey showed that: \\(r=0.5\\) often performs well for Gaussian targets because it reduces rejection rates and improves computational efficiency.\nSuppose a posterior density for a volatility parameter is: \\(p(\\sigma^2|Y)\\propto L(Y|\\sigma^2)p(\\sigma^2)\\). The normalizing constant may be analytically unavailable. However: \\(L(Y|\\sigma^2)p(\\sigma^2)\\) can still be evaluated numerically. The ratio-of-uniforms method converts these evaluations into simulated draws from the posterior distribution itself. Thus the algorithm transforms:\n\nevaluation of an unnormalized density,\n\ninto:\n\nstochastic simulation from the normalized distribution."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#simulation-from-an-unnormalized-volatility-posterior",
+    "href": "courses/EC58L/monte-carlo-interactive.html#simulation-from-an-unnormalized-volatility-posterior",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "9.10 Simulation from an Unnormalized Volatility Posterior",
+    "text": "9.10 Simulation from an Unnormalized Volatility Posterior\nSuppose \\(p(\\sigma^2|Y)\\) is a complicated posterior for volatility. Often:\n\nno closed-form normalizing constant exists,\nonly the kernel is known.\n\nRatio-of-uniforms methods allow direct simulation of \\(\\sigma^2\\) without computing the normalization constant.\n\n\n\n\n\n\nThe target kernel is: \\(f^*(y)=\\frac{1}{1+y^2}\\). The ratio-of-uniforms region is: \\(C_f=\\left\\{(u,v):0&lt;u&lt;\\sqrt{f^*(v/u)}\\right\\}\\). Substitute the Cauchy kernel: \\(0&lt;u&lt;\\sqrt{\\frac{1}{1+(v/u)^2}}\\) Square both sides: \\(u^2&lt;\\frac{1}{1+v^2/u^2}\\) Multiply both sides by \\(1+v^2/u^2\\): \\(u^2+v^2&lt;1\\). Thus the admissible region is the right half of the unit circle: \\(u&gt;0,\\quad u^2+v^2&lt;1\\). The algorithm generates candidate points uniformly on \\([0,1]\\times[-1,1]\\) and accepts only those satisfying: \\(u^2+v^2\\le 1\\). For each accepted pair, the ratio: \\(y=\\frac{v}{u}\\) has the standard Cauchy distribution: \\(f(y)=\\frac{1}{\\pi(1+y^2)}\\). The histogram is concentrated around zero but has very heavy tails. The median is stable, but the sample mean is not a reliable diagnostic here because the Cauchy distribution has no finite mean."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#simulation-idea",
+    "href": "courses/EC58L/monte-carlo-interactive.html#simulation-idea",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "10.1 Simulation Idea",
+    "text": "10.1 Simulation Idea\nLet \\(U_1,U_2\\sim U(0,1)\\) independently. Define \\(X=U_1U_2\\). Then: \\(X\\) has density: \\(f_X(x)=-\\log x,\\quad 0&lt;x&lt;1\\). Thus, sampling from the logarithmic density reduces to multiplying two independent uniform random variables."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#derivation-of-the-logarithmic-sampling-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#derivation-of-the-logarithmic-sampling-method",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "10.2 Derivation of the Logarithmic Sampling Method",
+    "text": "10.2 Derivation of the Logarithmic Sampling Method\nStart with two independent uniforms: \\(U_1,U_2\\sim U(0,1)\\) Their joint density is:\n\\[\nf_{U_1,U_2}(u_1,u_2)=1,\n\\quad 0&lt;u_1&lt;1,\\quad 0&lt;u_2&lt;1\n\\]\nDefine the transformation: \\(X=U_1U_2\\) To complete the transformation, define \\(Y=U_1\\). Then: \\(X=U_1U_2\\) \\(Y=U_1\\). The inverse transformation is: \\(U_1=Y\\) \\(U_2=\\frac{X}{Y}\\). For the inverse to be valid: \\(0&lt;Y&lt;1\\) and \\(0&lt;\\frac{X}{Y}&lt;1\\). The second condition implies: \\(0&lt;X&lt;Y\\). Therefore the support is: \\(0&lt;X&lt;Y&lt;1\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#jacobian",
+    "href": "courses/EC58L/monte-carlo-interactive.html#jacobian",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "10.3 Jacobian",
+    "text": "10.3 Jacobian\nThe inverse transformation is: \\((u_1,u_2)=\\left(y,\\frac{x}{y}\\right)\\). The Jacobian matrix is:\n\\[\nJ=\n\\begin{pmatrix}\n\\frac{\\partial u_1}{\\partial x} & \\frac{\\partial u_1}{\\partial y}\\\\\n\\frac{\\partial u_2}{\\partial x} & \\frac{\\partial u_2}{\\partial y}\n\\end{pmatrix}\n=\n\\begin{pmatrix}\n0 & 1\\\\\n\\frac{1}{y} & -\\frac{x}{y^2}\n\\end{pmatrix}\n\\]\nThus:\n\\[\n|J|\n=\n\\left|\n0\\left(-\\frac{x}{y^2}\\right)-1\\left(\\frac{1}{y}\\right)\n\\right|\n=\n\\frac{1}{y}\n\\]\nTherefore: \\(f_{X,Y}(x,y) = f_{U_1,U_2}\\left(y,\\frac{x}{y}\\right) \\frac{1}{y}\\). Since \\(f_{U_1,U_2}\\left(y,\\frac{x}{y}\\right)=1\\) on the admissible region: \\(0&lt;x&lt;y&lt;1\\) we get: \\(f_{X,Y}(x,y)=\\frac{1}{y}, \\quad 0&lt;x&lt;y&lt;1\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#marginal-density-of-x",
+    "href": "courses/EC58L/monte-carlo-interactive.html#marginal-density-of-x",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "10.4 Marginal Density of \\(X\\)",
+    "text": "10.4 Marginal Density of \\(X\\)\nTo obtain the density of \\(X\\), integrate out \\(Y\\):\n\\[\nf_X(x)=\\int_x^1 \\frac{1}{y}\\,dy\n\\]\nTherefore: \\(f_X(x)=\\left[\\log y\\right]_x^1\\). Since \\(\\log 1=0\\) we get: \\(f_X(x)=0-\\log x\\). Thus: \\(f_X(x)=-\\log x,\\quad 0&lt;x&lt;1\\) which proves the result."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#algorithm-2",
+    "href": "courses/EC58L/monte-carlo-interactive.html#algorithm-2",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "10.5 Algorithm",
+    "text": "10.5 Algorithm\nStep 1: Generate \\(U_1,U_2\\sim U(0,1)\\) independently. Step 2: Compute: \\(X=U_1U_2\\) Step 3: Return \\(X\\). Then: \\(X\\) has density: \\(f_X(x)=-\\log x,\\quad 0&lt;x&lt;1\\)\n\n\n\n\n\n\nx = u1*u2 computes \\(X_i=U_{1i}U_{2i}\\). The histogram of \\(X_i\\) is compared with the theoretical density: \\(f_X(x)=-\\log x\\) for \\(0&lt;x&lt;1\\) 1.6.8 Interpretation\nThe product of two independent uniform variables is usually small because both variables lie between \\(0\\) and \\(1\\). Values near zero are more common than values near one. The density: \\(-\\log x\\) captures exactly this concentration near zero. In duration or loss modeling, this type of transformation is useful whenever multiplicative random effects compress mass toward small values."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#discrete-mixture-representation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#discrete-mixture-representation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.1 Discrete Mixture Representation",
+    "text": "11.1 Discrete Mixture Representation\nSuppose \\(X_2\\) is discrete and takes values: \\(a_1,a_2,\\dots\\) with probabilities: \\(P(X_2=a_i)=p_i\\) Suppose \\(f_i(x_1)=f(x_1|X_2=a_i)\\). Then the marginal density of \\(X_1\\) is:\n\\[\nf(x_1)=\\sum_i p_if_i(x_1)\n\\]\nThus a mixture density is a weighted average of component densities. The variable \\(X_2\\) is called the mixing variable because it determines which component distribution generates the observation. Simulation proceeds as:\n\nrandomly choose a regime: \\(a_i\\) according to probabilities: \\(p_i\\)\ngenerate: \\(X_1\\) from: \\(f_i(x_1)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#regime-interpretation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#regime-interpretation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.2 Regime Interpretation",
+    "text": "11.2 Regime Interpretation\nA mixture model can be interpreted as a probabilistic switching mechanism between latent states. The randomness comes from:\n\nuncertainty about the regime,\nuncertainty within the regime.\n\nThis interpretation is natural in economics and finance because many observed series behave differently across hidden economic states. Examples:\n\nrecession versus expansion,\nlow versus high volatility,\ntranquil versus crisis periods,\nliquid versus illiquid markets,\ninformed versus uninformed trading.\n\nObserved data may therefore follow:\n\\[\nf(x)=\\sum_i p_if_i(x)\n\\]\nwhere each: \\(f_i\\) corresponds to a different latent economic environment."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#python-implementation-2",
+    "href": "courses/EC58L/monte-carlo-interactive.html#python-implementation-2",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.4 Python Implementation",
+    "text": "11.4 Python Implementation\nsample_size = 10000 sets the number of simulated returns. p_low = 0.85 sets the probability of the low-volatility state. \\(P(Z=0)=0.85\\) \\(P(Z=1)=0.15\\) mu_low = 0.006 sets the conditional mean return in the low-volatility state. sigma_low = 0.025 sets the conditional standard deviation in the low-volatility state. mu_high = -0.015 sets the conditional mean return in the high-volatility state. sigma_high = 0.09 sets the conditional standard deviation in the high-volatility state. z = np.random.binomial(1,1-p_low,size=sample_size) generates the latent regime indicator. \\(Z_i\\sim \\operatorname{Bernoulli}(1-p_{\\text{low}})\\) When \\(Z_i=0\\) the observation comes from the low-volatility state. When \\(Z_i=1\\) the observation comes from the high-volatility state. x = np.empty(sample_size) creates an empty NumPy array that will store the simulated returns. low_state = z == 0 creates a Boolean index selecting observations assigned to the low-volatility regime. high_state = z == 1 creates a Boolean index selecting observations assigned to the high-volatility regime. x[low_state] = np.random.normal(mu_low,sigma_low,size=np.sum(low_state)) generates all low-volatility returns from \\(N(\\mu_1,\\sigma_1^2)\\) x[high_state] = np.random.normal(mu_high,sigma_high,size=np.sum(high_state)) generates all high-volatility returns from \\(N(\\mu_2,\\sigma_2^2)\\).\nThe resulting array x is drawn from the mixture density \\(f(x)=p_{\\text{low}}N(\\mu_1,\\sigma_1^2)+(1-p_{\\text{low}})N(\\mu_2,\\sigma_2^2)\\) grid = np.linspace(-0.35,0.25,1000) creates a grid of values used for evaluating the theoretical density. norm.pdf(grid,loc=mu_low,scale=sigma_low) evaluates the low-volatility normal density on the grid. norm.pdf(grid,loc=mu_high,scale=sigma_high) evaluates the high-volatility normal density on the grid. mixture_density = p_low*norm.pdf(grid,loc=mu_low,scale=sigma_low)+(1-p_low)*norm.pdf(grid,loc=mu_high,scale=sigma_high) constructs the weighted average \\(f(x)=pf_1(x)+(1-p)f_2(x)\\) plt.hist(x,bins=80,density=True,alpha=0.6,edgecolor=\"black\",label=\"Simulated mixture\") plots the empirical density of the simulated observations. plt.plot(grid,mixture_density,linewidth=2,label=\"Theoretical mixture density\") overlays the theoretical mixture density. np.mean(x) computes the simulated unconditional mean.\n\\[\n\\frac1n\\sum_{i=1}^n X_i\n\\]\nThe theoretical unconditional mean is \\(E[X]=p_{\\text{low}}\\mu_1+(1-p_{\\text{low}})\\mu_2\\) np.var(x) computes the simulated unconditional variance. The variance contains two sources of randomness. The first source is variation within each regime. The second source is variation caused by switching across regimes with different means. The simulation reproduces a latent-state economy in which returns are generated by probabilistic switching between different market environments."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#contaminated-normal-model",
+    "href": "courses/EC58L/monte-carlo-interactive.html#contaminated-normal-model",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.5 Contaminated Normal Model",
+    "text": "11.5 Contaminated Normal Model\nSuppose most observations arise from \\(N(\\mu,\\sigma^2)\\) but some observations are contaminated by outliers. A contamination model may be written as \\(f(x) = (1-\\varepsilon)f_N(x|\\mu,\\sigma^2) + \\varepsilon f_N(x|\\mu+a,\\sigma^2)\\) where \\(0&lt;\\varepsilon&lt;1\\) is small. Interpretation:\n\nwith probability: \\(1-\\varepsilon\\) the observation comes from the standard Gaussian component,\nwith probability: \\(\\varepsilon\\) the observation comes from a shifted distribution.\n\nIntroduce a latent Bernoulli variable: \\(Z\\sim \\text{Bernoulli}(\\varepsilon)\\). Then: if \\(Z=0\\) generate \\(X\\sim N(\\mu,\\sigma^2)\\) if \\(Z=1\\) generate \\(X\\sim N(\\mu+a,\\sigma^2)\\). The complicated mixture density is replaced by a simple conditional simulation mechanism. Applications include:\n\nrobust regression,\noutlier detection,\nMarkov-switching models,\nlatent-class econometrics."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#variance-contamination",
+    "href": "courses/EC58L/monte-carlo-interactive.html#variance-contamination",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.4 Variance Contamination",
+    "text": "11.4 Variance Contamination\nInstead of shifting the mean, contamination may occur through volatility. The mixture becomes: \\(f(x) = (1-\\varepsilon)f_N(x|\\mu,\\sigma^2) + \\varepsilon f_N(x|\\mu,k\\sigma^2)\\) where \\(k&gt;1\\) Interpretation:\n\nmost observations arise from normal volatility periods,\nsome observations arise from high-volatility states.\n\nThis structure appears naturally in:\n\nstochastic volatility,\nfinancial crisis modeling,\nheavy-tailed return distributions,\nvolatility clustering."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#recursive-density-decomposition",
+    "href": "courses/EC58L/monte-carlo-interactive.html#recursive-density-decomposition",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.5 Recursive Density Decomposition",
+    "text": "11.5 Recursive Density Decomposition\nSuppose direct simulation from \\(f(x)\\) is difficult. Suppose another density: \\(f_1(x)\\) is easy to simulate from and satisfies: \\(f(x)-a_1f_1(x)\\ge0\\) for some: \\(0&lt;a_1&lt;1\\) Define \\(g_1(x) = \\frac{ f(x)-a_1f_1(x) }{ 1-a_1 }\\). Then: \\(g_1(x)\\) is itself a density and \\(f(x) = a_1f_1(x) + (1-a_1)g_1(x)\\) Simulation proceeds as:\n\nwith probability: \\(a_1\\) draw from: \\(f_1(x)\\)\nwith probability: \\(1-a_1\\) draw from: \\(g_1(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#recursive-approximation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#recursive-approximation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.6 Recursive Approximation",
+    "text": "11.6 Recursive Approximation\nThe decomposition may be repeated recursively. Suppose \\(g_1(x) = b_2f_2(x) + (1-b_2)g_2(x)\\). Substituting into: \\(f(x)\\) gives: \\(f(x) = a_1f_1(x) + a_2f_2(x) + (1-a_1-a_2)g_2(x)\\) where \\(a_2=(1-a_1)b_2\\) Continuing recursively:\n\\[\nf(x)=\\sum_{i=1}^\\infty a_if_i(x)\n\\]\nThe difficult target density is represented as a probabilistic combination of simpler densities."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#computational-objective",
+    "href": "courses/EC58L/monte-carlo-interactive.html#computational-objective",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.7 Computational Objective",
+    "text": "11.7 Computational Objective\nThe objective is to choose: \\(f_1,f_2,\\dots\\) so that:\n\nsimulation from each component is computationally cheap,\nearly components capture most probability mass,\nresidual terms become negligible.\n\nThis idea appears throughout computational statistics:\n\nadaptive rejection sampling,\nGaussian mixture approximations,\nparticle filtering,\nvariational approximations,\nproposal distributions in MCMC,\nsequential Monte Carlo methods.\n\n\n\n\n\n\n\nThe simulated density is:\n\\[\nf(x)=(1-\\varepsilon)f_N(x|\\mu,\\sigma^2)+\\varepsilon f_N(x|\\mu+a,\\sigma^2)\n\\]\nThe latent indicator is: \\(Z_i\\sim \\text{Bernoulli}(\\varepsilon)\\) Conditional on \\(Z_i\\): \\(X_i|Z_i=0\\sim N(\\mu,\\sigma^2)\\) and \\(X_i|Z_i=1\\sim N(\\mu+a,\\sigma^2)\\). The code first generates: \\(Z_1,\\dots,Z_n\\). Then it generates each observation from the appropriate conditional normal distribution. The histogram shows a dominant component around: \\(\\mu=0\\) and a smaller contamination component around: \\(\\mu+a=5\\). This example is useful for modeling rare but systematic outliers, such as unusual return observations during stress periods or measurement errors in macroeconomic data."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#scale-mixtures-of-normals",
+    "href": "courses/EC58L/monte-carlo-interactive.html#scale-mixtures-of-normals",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "11.8 Scale Mixtures of Normals",
+    "text": "11.8 Scale Mixtures of Normals\nOne of the most important mixture constructions in statistics is the scale mixture of normal distributions. Suppose \\(X|V\\sim N(\\mu,\\sigma^2V)\\) or equivalently: \\(X|V\\sim N\\left(\\mu,\\frac{\\sigma^2}{V}\\right)\\) depending on whether: \\(V\\) is interpreted as:\n\na variance scale,\nor a precision scale.\n\nThe idea is that conditional on \\(V\\) the distribution is Gaussian, but the variance itself is random. Integrating out \\(V\\) produces a non-Gaussian marginal distribution for \\(X\\). This mechanism generates distributions with:\n\nheavier tails,\nexcess kurtosis,\noccasional extreme observations,\n\nwhile preserving conditional Gaussian structure. This is one reason scale mixtures appear naturally in:\n\nBayesian econometrics,\nfinancial return modeling,\nstochastic volatility,\nrobust regression,\nhierarchical models."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#normal-gamma-representation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#normal-gamma-representation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "12.1 Normal-Gamma Representation",
+    "text": "12.1 Normal-Gamma Representation\nSuppose \\(V\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\) and conditional on \\(V\\) suppose \\(X|V\\sim N\\left(\\mu,\\frac{\\sigma^2}{V}\\right)\\). Then the marginal distribution of \\(X\\) is: \\(X\\sim t_\\nu(\\mu,\\sigma^2)\\). Thus the Student: \\(t\\) distribution is a scale mixture of normals. The simulation algorithm becomes extremely simple:\n\nGenerate: \\(V\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\)\nConditional on: \\(V\\) generate: \\(X|V\\sim N\\left(\\mu,\\frac{\\sigma^2}{V}\\right)\\)\n\nIntegrating out \\(V\\) produces the heavy-tailed: \\(t\\) distribution."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#random-variance-and-heavy-tailed-returns",
+    "href": "courses/EC58L/monte-carlo-interactive.html#random-variance-and-heavy-tailed-returns",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "12.1 Random Variance and Heavy-Tailed Returns",
+    "text": "12.1 Random Variance and Heavy-Tailed Returns\nThe latent variable: \\(V\\) acts as a stochastic volatility component. Conditional on \\(V\\) returns are Gaussian: \\(X|V\\sim N\\left(\\mu,\\frac{\\sigma^2}{V}\\right)\\) but because \\(V\\) changes randomly over time, the unconditional distribution develops heavy tails. This mechanism captures an important empirical regularity in finance:\n\nmost returns are moderate,\nbut occasionally extremely large observations occur.\n\nA pure Gaussian model understates the probability of these extreme events. The scale-mixture representation introduces random local variance states that occasionally produce large observations. This is closely connected to:\n\nvolatility clustering,\nstochastic volatility models,\nheteroskedasticity,\ncrisis-state dynamics."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#relation-to-bayesian-regression",
+    "href": "courses/EC58L/monte-carlo-interactive.html#relation-to-bayesian-regression",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "12.2 Relation to Bayesian Regression",
+    "text": "12.2 Relation to Bayesian Regression\nIn Bayesian regression, Gaussian likelihoods combined with uncertain variances naturally produce: \\(t\\) distributions. Suppose \\(y_i|x_i,\\beta,\\sigma^2\\sim N(x_i'\\beta,\\sigma^2)\\) and \\(\\sigma^{-2}\\sim G(a,b)\\). Integrating out \\(\\sigma^2\\) produces heavy-tailed posterior predictive distributions. Thus: \\(t\\) distributions arise naturally from uncertainty about variance parameters. This interpretation is fundamental in robust Bayesian inference because:\n\nvariance uncertainty induces tail uncertainty,\nposterior predictive densities become more robust to extreme observations."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-1",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-1",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "12.3 Geometric Interpretation",
+    "text": "12.3 Geometric Interpretation\nConditionally: \\(X|V\\) is Gaussian with variance: \\(\\sigma^2/V\\) Small values of \\(V\\) produce:\n\nvery large conditional variances,\noccasional extreme realizations.\n\nLarge values of \\(V\\) produce:\n\nconcentrated Gaussian draws,\nsmall fluctuations around: \\(\\mu\\)\n\nThe marginal: \\(t\\) distribution is therefore a probabilistic superposition of Gaussian densities with different scales. Heavy tails emerge from averaging over random variances.\n\n\n\n\n\n\nx2 = gamma.rvs(a=nu/2, scale=2/nu, size=sample_size) generates: \\(X_{2i}\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\) using the rate convention: \\(\\beta=\\frac{\\nu}{2}\\) and the scipy scale convention: \\(\\text{scale}=\\frac{1}{\\beta}=\\frac{2}{\\nu}\\). Then: conditional_sd = sigma/np.sqrt(x2) computes: \\(\\sqrt{\\frac{\\sigma^2}{X_{2i}}}=\\frac{\\sigma}{\\sqrt{X_{2i}}}\\). Then: x1 = norm.rvs(loc=mu, scale=conditional_sd, size=sample_size) generates: \\(X_{1i}|X_{2i}\\sim N\\left(\\mu,\\frac{\\sigma^2}{X_{2i}}\\right)\\). The returned values: \\(X_{1i}\\sim t_\\nu(\\mu,\\sigma^2)\\)\n\n\n\n\n\n\nFor \\(\\nu=1\\) the Gamma mixing variable is: \\(X_2\\sim G\\left(\\frac{1}{2},\\frac{1}{2}\\right)\\) Some draws of \\(X_2\\) are very close to zero. For those draws: \\(\\frac{\\sigma^2}{X_2}\\) becomes very large. The conditional Gaussian distribution then produces extreme observations. This explains why the simulated Cauchy sample may contain very large positive or negative values. The median and quantiles are meaningful summaries. The sample mean and sample variance are unstable because the theoretical Cauchy mean and variance do not exist."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-distribution",
+    "href": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-distribution",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.1 Multivariate Normal Distribution",
+    "text": "13.1 Multivariate Normal Distribution\nA random vector: \\(X=(X_1,\\dots,X_d)'\\) has multivariate normal distribution with mean vector: \\(\\mu\\) and covariance matrix: \\(\\Sigma\\) written: \\(X\\sim N_d(\\mu,\\Sigma)\\) if its density is:\n\\[\nf(x)\n=\n(2\\pi)^{-d/2}\n|\\Sigma|^{-1/2}\n\\exp\\left(\n-\\frac12\n(x-\\mu)'\n\\Sigma^{-1}\n(x-\\mu)\n\\right)\n\\]\nThe covariance matrix: \\(\\Sigma\\) must be positive definite so that: \\(\\Sigma^{-1}\\) exists. The quadratic form: \\((x-\\mu)' \\Sigma^{-1} (x-\\mu)\\) measures Mahalanobis distance from \\(x\\) to \\(\\mu\\) scaled by the covariance geometry."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#standard-multivariate-normal",
+    "href": "courses/EC58L/monte-carlo-interactive.html#standard-multivariate-normal",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.2 Standard Multivariate Normal",
+    "text": "13.2 Standard Multivariate Normal\nThe standard multivariate normal distribution is: \\(X\\sim N_d(0,I_d)\\) where \\(I_d\\) is the identity matrix. In this case:\n\neach component has variance 1,\nall components are independent,\ncovariance matrix equals: \\(I_d\\)\n\nThe density simplifies to \\(f(x) = (2\\pi)^{-d/2} \\exp\\left( -\\frac12x'x \\right)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#linear-transformation-property",
+    "href": "courses/EC58L/monte-carlo-interactive.html#linear-transformation-property",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.3 Linear Transformation Property",
+    "text": "13.3 Linear Transformation Property\nSuppose \\(X\\sim N_d(\\mu,\\Sigma)\\) and \\(Y=AX+b\\) where:\n\n\\(A\\) is an: \\(r\\times d\\) matrix,\n\\(b\\) is an: \\(r\\) dimensional vector.\n\nThen: \\(Y\\sim N_r(A\\mu+b,A\\Sigma A')\\) Note that\n\naffine transformations preserve Gaussianity,\ncovariance structure transforms algebraically,\ncorrelated Gaussian vectors can be generated from independent normals."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#marginal-distributions",
+    "href": "courses/EC58L/monte-carlo-interactive.html#marginal-distributions",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.4 Marginal Distributions",
+    "text": "13.4 Marginal Distributions\nPartition:\n\\[\nX=\n\\begin{pmatrix}\nX_1\\\\\nX_2\n\\end{pmatrix}\n\\]\nwith dimensions: \\(d_1\\) and \\(d_2\\) Similarly partition:\n\\[\n\\mu=\n\\begin{pmatrix}\n\\mu_1\\\\\n\\mu_2\n\\end{pmatrix}\n\\]\nand:\n\\[\n\\Sigma=\n\\begin{pmatrix}\n\\Sigma_{11} & \\Sigma_{12}\\\\\n\\Sigma_{21} & \\Sigma_{22}\n\\end{pmatrix}\n\\]\nThen: \\(X_1\\sim N_{d_1}(\\mu_1,\\Sigma_{11})\\) and \\(X_2\\sim N_{d_2}(\\mu_2,\\Sigma_{22})\\). Thus subvectors of a Gaussian vector remain Gaussian."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#conditional-distributions",
+    "href": "courses/EC58L/monte-carlo-interactive.html#conditional-distributions",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.5 Conditional Distributions",
+    "text": "13.5 Conditional Distributions\nThe conditional distribution: \\(X_1|X_2\\) is also Gaussian: \\(X_1|X_2 \\sim N_{d_1}(\\mu_{1|2},\\Sigma_{1|2})\\) where \\(\\mu_{1|2} = \\mu_1 + \\Sigma_{12}\\Sigma_{22}^{-1}(X_2-\\mu_2)\\) and \\(\\Sigma_{1|2} = \\Sigma_{11} - \\Sigma_{12}\\Sigma_{22}^{-1}\\Sigma_{21}\\). The conditional mean is linear in: \\(X_2\\). The conditional covariance does not depend on \\(X_2\\). This property makes Gaussian models analytically tractable and computationally convenient."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#quadratic-forms",
+    "href": "courses/EC58L/monte-carlo-interactive.html#quadratic-forms",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.6 Quadratic Forms",
+    "text": "13.6 Quadratic Forms\nIf \\(X\\sim N_d(\\mu,\\Sigma)\\) then: \\((X-\\mu)'\\Sigma^{-1}(X-\\mu) \\sim \\chi_d^2\\). Thus Mahalanobis distance follows a chi-square distribution. This result appears throughout:\n\nlikelihood ratio testing,\nGLS estimation,\nBayesian posterior geometry,\nKalman filtering,\nmultivariate hypothesis testing."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#simulation-of-multivariate-normal-vectors",
+    "href": "courses/EC58L/monte-carlo-interactive.html#simulation-of-multivariate-normal-vectors",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "13.7 Simulation of Multivariate Normal Vectors",
+    "text": "13.7 Simulation of Multivariate Normal Vectors\nGeneration of correlated Gaussian vectors proceeds in two stages. First generate \\(Z\\sim N_d(0,I_d)\\) so: \\(Z_1,\\dots,Z_d\\) are independent standard normal variables. Then transform: \\(Y=AZ+\\mu\\) where \\(AA'=\\Sigma\\). Then: \\(Y\\sim N_d(\\mu,\\Sigma)\\) because \\(E[Y] = AE[Z]+\\mu = \\mu\\) and \\(\\text{Var}(Y) = A\\text{Var}(Z)A' = AI_dA' = AA' = \\Sigma\\). Thus:\n\nindependence is generated first,\ncovariance is introduced through matrix transformation."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#wishart-distribution-from-multivariate-normal-samples",
+    "href": "courses/EC58L/monte-carlo-interactive.html#wishart-distribution-from-multivariate-normal-samples",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.1 Wishart Distribution from Multivariate Normal Samples",
+    "text": "16.1 Wishart Distribution from Multivariate Normal Samples\nSuppose \\(x_1,\\dots,x_n\\) are independent draws from \\(N_d(\\mu,\\Sigma)\\). Then the scatter matrix:\n\\[\nS=\\sum_{i=1}^n (x_i-\\mu)(x_i-\\mu)'\n\\]\nhas a Wishart distribution: \\(S\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}\\Sigma^{-1}\\right)\\) in the book’s rate-parameterization. This matrix: \\(S\\) is the multivariate analogue of a sum of squared deviations. In the univariate case:\n\\[\n\\sum_{i=1}^n (x_i-\\mu)^2\n\\]\nis Gamma or chi-square distributed. In the multivariate case:\n\\[\n\\sum_{i=1}^n (x_i-\\mu)(x_i-\\mu)'\n\\]\nis Wishart distributed."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#standard-wishart-generation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#standard-wishart-generation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.2 Standard Wishart Generation",
+    "text": "16.2 Standard Wishart Generation\nTo generate \\(Y\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}I_d\\right)\\) generate \\(z_1,\\dots,z_n\\sim N_d(0,I_d)\\) independently, and compute:\n\\[\nY=\\sum_{i=1}^n z_iz_i'\n\\]\nEquivalently, if:\n\\[\nZ=\n\\begin{pmatrix}\nz_1'\\\\\n\\vdots\\\\\nz_n'\n\\end{pmatrix}\n\\]\nis an \\(n\\times d\\) matrix with iid standard normal entries, then: \\(Y=Z'Z\\) has: \\(Y\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}I_d\\right)\\). The construction parallels the scalar chi-square identity:\n\\[\n\\sum_{i=1}^n z_i^2\\sim \\chi_n^2\n\\]\nThe only difference is that squared scalars are replaced by outer products: \\(z_iz_i'\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#generating-a-general-wishart-matrix",
+    "href": "courses/EC58L/monte-carlo-interactive.html#generating-a-general-wishart-matrix",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.3 Generating a General Wishart Matrix",
+    "text": "16.3 Generating a General Wishart Matrix\nSuppose \\(Y\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}I_d\\right)\\) and we want: \\(X\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}\\Sigma^{-1}\\right)\\). Let \\(A A'=\\Sigma\\). For example: \\(A=\\operatorname{chol}(\\Sigma)\\). Then: \\(X=AYA'\\) has: \\(X\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}\\Sigma^{-1}\\right)\\) Equivalently, generate \\(x_i=Az_i+\\mu\\) with \\(z_i\\sim N_d(0,I_d)\\). Then:\n\\[\n\\sum_{i=1}^n (x_i-\\mu)(x_i-\\mu)'\n=\nA\\left(\\sum_{i=1}^n z_iz_i'\\right)A'\n\\]\nhas the desired covariance geometry."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#bartlett-or-odell-feiveson-triangular-generation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#bartlett-or-odell-feiveson-triangular-generation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.4 Bartlett or Odell-Feiveson Triangular Generation",
+    "text": "16.4 Bartlett or Odell-Feiveson Triangular Generation\nA more efficient method generates a lower triangular matrix: \\(L\\) and sets: \\(Y=LL'\\). For \\(Y\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}I_d\\right)\\) construct \\(L\\) as follows:\n\ndiagonal elements: \\(L_{ii}=\\sqrt{\\chi^2_{n-i+1}}\\) or equivalently: \\(L_{ii}=\\sqrt{G\\left(\\frac{n-i+1}{2},\\frac{1}{2}\\right)}\\)\noff-diagonal lower-triangular elements: \\(L_{ij}\\sim N(0,1), \\quad i&gt;j\\)\nupper-triangular elements: \\(L_{ij}=0, \\quad i&lt;j\\)\n\nThen: \\(Y=LL'\\) has: \\(Y\\sim W_d\\left(\\frac{n}{2},\\frac{1}{2}I_d\\right)\\). This construction uses: \\(\\frac{d(d-1)}{2}\\) normal draws and \\(d\\) Gamma or chi-square draws. The brute-force method uses: \\(dn\\) normal draws. When \\(d\\) and \\(n\\) are large, the triangular construction is computationally cheaper. The determinant is also easy: \\(|Y|=|LL'|=|L|^2\\). Since \\(L\\) is triangular:\n\\[\n|L|=\\prod_{i=1}^d L_{ii}\n\\]\nTherefore:\n\\[\n|Y|=\\prod_{i=1}^d L_{ii}^2\n\\]"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#inverse-wishart-distribution",
+    "href": "courses/EC58L/monte-carlo-interactive.html#inverse-wishart-distribution",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.5 Inverse Wishart Distribution",
+    "text": "16.5 Inverse Wishart Distribution\nIf \\(X\\sim W_d(a,\\beta)\\) then: \\(X^{-1}\\) has an inverse Wishart distribution with the same parameters, written: \\(X^{-1}\\sim IW_d(a,\\beta)\\). Thus an inverse Wishart draw is generated by:\n\ngenerate: \\(X\\sim W_d(a,\\beta)\\)\nreturn: \\(X^{-1}\\)\n\nThe inverse Wishart is a distribution over covariance matrices. The Wishart is naturally associated with precision matrices: \\(\\Omega=\\Sigma^{-1}\\) whereas the inverse Wishart is naturally associated with covariance matrices: \\(\\Sigma\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#inverse-wishart-in-covariance-modeling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#inverse-wishart-in-covariance-modeling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.7 Inverse Wishart in Covariance Modeling",
+    "text": "16.7 Inverse Wishart in Covariance Modeling\nSuppose a model contains multivariate Gaussian errors: \\(u_t\\sim N_d(0,\\Sigma)\\). The unknown covariance matrix: \\(\\Sigma\\) must be symmetric positive definite. The inverse Wishart prior ensures that posterior draws of \\(\\Sigma\\) remain positive definite. A typical conjugate prior is: \\(\\Sigma\\sim IW_d(\\nu_0,S_0)\\) and after observing Gaussian residuals: \\(u_1,\\dots,u_T\\) the posterior remains inverse Wishart: \\(\\Sigma|u_1,\\dots,u_T\\sim IW_d(\\nu_1,S_1)\\) where \\(\\nu_1=\\nu_0+T\\) and:\n\\[\nS_1=S_0+\\sum_{t=1}^T u_tu_t'\n\\]\nThis update mirrors the scalar inverse-Gamma update for an unknown variance.\n\n\n\n\n\n\nSigma = np.array([[0.04,0.018],[0.018,0.09]]) defines a positive-definite scale matrix. The diagonal elements represent variance scales. The off-diagonal element represents covariance. W = wishart.rvs(df=nu, scale=Sigma) generates a Wishart random matrix using scipy’s convention: \\(W\\sim W_d(\\nu,\\Sigma)\\) with \\(E[W]=\\nu\\Sigma\\). This convention differs from the book’s rate parameterization, but the object is the same type of positive-definite random matrix.\nIW = invwishart.rvs(df=nu, scale=Sigma) generates: \\(IW\\sim IW_d(\\nu,\\Sigma)\\) with \\(E[IW]=\\frac{\\Sigma}{\\nu-d-1}\\) provided: \\(\\nu&gt;d+1\\). The histogram plots the simulated distribution of \\(\\Sigma_{11}\\) from inverse Wishart draws. This element behaves like a random variance component\n\n\n\n\n\n\nL = np.linalg.cholesky(Sigma) computes \\(LL’=\\Sigma\\) Z = np.random.normal(0,1,size=(n,d)) generates: \\(z_i\\sim N_d(0,I_d)\\) for \\(i=1,\\dots,n\\) X = Z @ L.T forms \\(x_i=Lz_i\\) so: \\(x_i\\sim N_d(0,\\Sigma)\\) S = X.T @ X computes:\n\\[\nS=\\sum_{i=1}^n x_ix_i’\n\\]\nwhich is Wishart distributed."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#bayesian-var-interpretation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#bayesian-var-interpretation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "16.8 Bayesian VAR Interpretation",
+    "text": "16.8 Bayesian VAR Interpretation\nThe reduced-form VAR is: \\(y_t=A_1y_{t-1}+u_t\\) with \\(u_t\\sim N(0,\\Sigma_u)\\). The covariance matrix: \\(\\Sigma_u\\) summarizes the contemporaneous covariance structure of reduced-form shocks. In a two-variable example with inflation and the policy rate:\n\\[\n\\Sigma_u=\n\\begin{pmatrix}\n\\sigma_{\\pi}^2 & \\sigma_{\\pi i}\\\\\n\\sigma_{\\pi i} & \\sigma_i^2\n\\end{pmatrix}\n\\]\nThe diagonal elements are shock variances. The off-diagonal element is the covariance between inflation shocks and policy-rate shocks. The inverse-Wishart prior is: \\(\\Sigma_u\\sim IW(\\nu_0,S_0)\\). After estimating the VAR residuals: \\(\\hat U=Y-X\\hat B\\) the residual scatter matrix is: \\(\\hat S=\\hat U'\\hat U\\). The posterior update used in the code is: \\(\\nu_1=\\nu_0+T\\) and \\(S_1=S_0+\\hat U'\\hat U\\). Then: \\(\\Sigma_u|Y\\sim IW(\\nu_1,S_1)\\). The command: Sigma_i = invwishart.rvs(df=nu_post,scale=S_post) draws one covariance matrix: \\(\\Sigma_u^{(i)}\\sim IW(\\nu_1,S_1)\\). The loop repeats this many times, producing posterior draws: \\(\\Sigma_u^{(1)},\\dots,\\Sigma_u^{(M)}\\). For each draw, the implied shock correlation is:\n\\[\n\\rho_{\\pi i}^{(m)}\n=\n\\frac{\\Sigma_{\\pi i}^{(m)}}{\\sqrt{\\Sigma_{\\pi\\pi}^{(m)}\\Sigma_{ii}^{(m)}}}\n\\]\nThe histograms display posterior uncertainty about:\n\nthe inflation shock variance,\nthe policy-rate shock variance,\nthe contemporaneous correlation between the two shocks.\n\nThis example separates two layers:\n\nestimating VAR residuals,\ndrawing covariance matrices around the residual covariance estimate.\n\nA full Bayesian VAR would also draw the coefficient matrix: \\(B|\\Sigma_u,Y\\) typically from a matrix-normal conditional posterior."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-2",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-2",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.1 Geometric Interpretation",
+    "text": "19.1 Geometric Interpretation\nThe quadratic form: \\((x-\\mu)'\\Sigma^{-1}(x-\\mu)\\) measures Mahalanobis distance from \\(x\\) to \\(\\mu\\) scaled by the covariance geometry: \\(\\Sigma\\). The Student \\(t\\) density decreases polynomially rather than exponentially. The Gaussian density behaves approximately like: \\(e^{-x^2}\\) whereas the Student \\(t\\) behaves approximately like: \\(x^{-\\nu}\\) for large: \\(x\\). This slower decay produces heavy tails."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-gamma-representation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-gamma-representation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.2 Multivariate Normal-Gamma Representation",
+    "text": "19.2 Multivariate Normal-Gamma Representation\nSuppose \\(V\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu S}{2}\\right)\\) and conditional on \\(V\\) suppose \\(X|V\\sim N_d\\left(\\mu,\\frac{\\Sigma}{V}\\right)\\). Then: \\(X\\sim t_\\nu(\\mu,S\\Sigma)\\). This is the multivariate extension of the univariate normal-Gamma representation. Conditional on \\(V\\) the vector is Gaussian. Marginally, after integrating out \\(V\\) the vector becomes multivariate Student \\(t\\)."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#sampling-algorithm-scalar-scale-mixture",
+    "href": "courses/EC58L/monte-carlo-interactive.html#sampling-algorithm-scalar-scale-mixture",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.3 Sampling Algorithm: Scalar Scale Mixture",
+    "text": "19.3 Sampling Algorithm: Scalar Scale Mixture\nStep 1: Generate \\(V\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\) Step 2: Generate \\(Z\\sim N_d(0,I_d)\\) Step 3: Construct: \\(X=\\mu+\\frac{LZ}{\\sqrt V}\\) where \\(LL'=\\Sigma\\). Then: \\(X\\sim t_\\nu(\\mu,\\Sigma)\\). The Cholesky matrix: \\(L\\) introduces covariance structure while: \\(V\\) introduces heavy-tailed scale fluctuations."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#mechanism-behind-the-heavy-tails",
+    "href": "courses/EC58L/monte-carlo-interactive.html#mechanism-behind-the-heavy-tails",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.4 Mechanism Behind the Heavy Tails",
+    "text": "19.4 Mechanism Behind the Heavy Tails\nConditional on \\(V\\) the distribution is Gaussian: \\(X|V\\sim N_d\\left(\\mu,\\frac{\\Sigma}{V}\\right)\\) When: \\(V\\) is small: \\(\\frac{\\Sigma}{V}\\) becomes large, producing occasional extreme observations. When: \\(V\\) is large: \\(\\frac{\\Sigma}{V}\\) becomes small, producing concentrated Gaussian draws near: \\(\\mu\\). Thus the multivariate Student \\(t\\) distribution is a probabilistic superposition of Gaussian ellipsoids with random scale."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-wishart-representation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#multivariate-normal-wishart-representation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.5 Multivariate Normal-Wishart Representation",
+    "text": "19.5 Multivariate Normal-Wishart Representation\nA second representation replaces the scalar mixing variable with a random matrix. Suppose \\(\\Omega\\sim W_d\\left(\\frac{\\nu}{2},\\frac{\\nu S}{2}\\right)\\) and conditional on \\(\\Omega\\) suppose \\(X|\\Omega\\sim N_d\\left(\\mu,\\sigma^2\\Omega^{-1}\\right)\\). Then: \\(X\\sim t_\\nu(\\mu,\\sigma^2S)\\). This representation introduces random covariance matrices rather than a single random scale parameter."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#comparison-of-the-two-representations",
+    "href": "courses/EC58L/monte-carlo-interactive.html#comparison-of-the-two-representations",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.6 Comparison of the Two Representations",
+    "text": "19.6 Comparison of the Two Representations\nScalar mixing representation: \\(V\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\) requires:\n\none Gamma draw,\n\\(d\\) Gaussian draws.\n\nMatrix mixing representation: \\(\\Omega\\sim W_d\\left(\\frac{\\nu}{2},\\frac{\\nu S}{2}\\right)\\) requires:\n\nWishart generation,\nmatrix inversion,\nadditional Gaussian draws.\n\nThe scalar-scale mixture is therefore computationally cheaper. For simulation and MCMC applications, the scalar representation is usually preferred."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#joint-extreme-returns-and-random-covariance-scaling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#joint-extreme-returns-and-random-covariance-scaling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "19.7 Joint Extreme Returns and Random Covariance Scaling",
+    "text": "19.7 Joint Extreme Returns and Random Covariance Scaling\nSuppose \\(X_t\\) represents a vector of asset returns. A Gaussian model assumes: \\(X_t\\sim N_d(\\mu,\\Sigma)\\) which implies thin tails. Empirically:\n\nfinancial returns exhibit extreme co-movements,\ncrises generate simultaneous large shocks,\nvolatility changes over time.\n\nThe multivariate Student \\(t\\) distribution captures this by allowing random scaling of the covariance matrix. The scalar latent variable: \\(V_t\\) acts like a stochastic market-wide volatility factor. During crisis periods: \\(V_t\\) becomes small and \\(\\Sigma/V_t\\) becomes large, producing large multivariate movements.\n\n\n\n\n\n\nV = gamma.rvs(a=nu/2, scale=2/nu, size=sample_size) generates: \\(V_i\\sim G\\left(\\frac{\\nu}{2},\\frac{\\nu}{2}\\right)\\) using scipy’s scale convention: \\(\\text{scale}=\\frac{1}{\\beta}=\\frac{2}{\\nu}\\) Z = np.random.normal(0,1,size=(sample_size,d)) generates: \\(Z_i\\sim N_d(0,I_d)\\) L = np.linalg.cholesky(Sigma) computes \\(LL’=\\Sigma\\) X = mu + (Z @ L.T)/np.sqrt(V[:,None]) computes \\(X_i \\mu+\\frac{LZ_i}{\\sqrt{V_i}}\\). Because \\(LZ_i\\sim N_d(0,\\Sigma)\\) conditional on \\(V_i\\) we obtain: \\(X_i|V_i \\sim N_d\\left(\\mu,\\frac{\\Sigma}{V_i}\\right)\\) Marginally: \\(X_i\\sim t_\\nu(\\mu,\\Sigma)\\). The scatter plot shows:\n\nelliptical dependence,\noccasional extreme observations,\nheavy-tailed joint movements.\n\nCompared with a Gaussian cloud, the Student \\(t\\) cloud produces more distant points because the latent scale variable occasionally enlarges the covariance structure."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#rejection-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#rejection-sampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.1 Rejection Sampling",
+    "text": "20.1 Rejection Sampling\nSuppose we want to simulate from \\(\\pi(x)\\) Suppose \\(q(x)\\) is an auxiliary density from which simulation is easy. Assume there exists a constant: \\(A&lt;\\infty\\) such that: \\(\\pi(x)\\le Aq(x)\\) for all: \\(x\\). The function: \\(Aq(x)\\) forms an envelope around: \\(\\pi(x)\\). The density: \\(q(x)\\) is therefore called:\n\nan envelope density,\na proposal density,\nor a blanketing density.\n\nThe constant: \\(A\\) is called the envelope constant."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#rejection-sampling-algorithm",
+    "href": "courses/EC58L/monte-carlo-interactive.html#rejection-sampling-algorithm",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.2 Rejection Sampling Algorithm",
+    "text": "20.2 Rejection Sampling Algorithm\nStep 1: Generate \\(X\\sim q(x)\\) Step 2: Generate \\(U\\sim U(0,1)\\) independently. Step 3: Accept: \\(X\\) if \\(U\\le\\frac{\\pi(X)}{Aq(X)}\\) Otherwise reject: \\(X\\) and restart the procedure. The accepted draws follow the target density: \\(\\pi(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-3",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-3",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.3 Geometric Interpretation",
+    "text": "20.3 Geometric Interpretation\nSuppose \\(Aq(x)\\) envelops: \\(\\pi(x)\\) Generate points uniformly beneath: \\(Aq(x)\\). Then retain only points that fall beneath: \\(\\pi(x)\\). The rejection step removes excess probability mass from the proposal density. The accepted points therefore inherit the geometry of \\(\\pi(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#correctness-of-rejection-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#correctness-of-rejection-sampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.4 Correctness of Rejection Sampling",
+    "text": "20.4 Correctness of Rejection Sampling\nThe joint density of \\((X,U)\\) is: \\(f(x,u)=q(x)\\) because \\(U\\sim U(0,1)\\) independently. Conditional on acceptance: \\(U\\le\\frac{\\pi(x)}{Aq(x)}\\) Applying Bayes’ rule: \\(f(x|\\text{accept}) \\propto P(\\text{accept}|x)q(x)\\) But: \\(P(\\text{accept}|x) = \\frac{\\pi(x)}{Aq(x)}\\). Therefore: \\(f(x|\\text{accept}) \\propto \\frac{\\pi(x)}{Aq(x)}q(x) = \\frac{\\pi(x)}{A}\\). Thus: \\(f(x|\\text{accept})\\propto\\pi(x)\\). After normalization: \\(f(x|\\text{accept})=\\pi(x)\\). The normalizing constant of \\(\\pi(x)\\) is not required. Only the kernel is needed."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#acceptance-probability",
+    "href": "courses/EC58L/monte-carlo-interactive.html#acceptance-probability",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.5 Acceptance Probability",
+    "text": "20.5 Acceptance Probability\nThe overall probability of acceptance is:\n\\[\nP(\\text{accept})\n=\n\\int\n\\frac{\\pi(x)}{Aq(x)}\nq(x)\\,dx\n\\]\nTherefore:\n\\[\nP(\\text{accept})\n=\n\\frac1A\\int\\pi(x)\\,dx\n\\]\nIf \\(\\pi(x)\\) is normalized:\n\\[\n\\int\\pi(x)\\,dx=1\n\\]\nthen: \\(P(\\text{accept})=\\frac1A\\). Thus:\n\nsmall: \\(A\\) implies high acceptance rates,\nlarge: \\(A\\) implies many rejections.\n\nEfficiency therefore depends critically on how closely: \\(q(x)\\) approximates: \\(\\pi(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#tail-behavior-and-envelope-choice",
+    "href": "courses/EC58L/monte-carlo-interactive.html#tail-behavior-and-envelope-choice",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.6 Tail Behavior and Envelope Choice",
+    "text": "20.6 Tail Behavior and Envelope Choice\nThe proposal density must dominate the target density everywhere: \\(\\pi(x)\\le Aq(x)\\). This is especially important in the tails. A proposal with lighter tails than: \\(\\pi(x)\\) cannot produce a finite envelope constant. For heavy-tailed targets, proposals must therefore have sufficiently heavy tails. Example:\n\nGaussian targets can be enveloped by Cauchy proposals,\nbut Cauchy targets cannot be enveloped by Gaussian proposals.\n\nThis issue becomes increasingly severe in high dimensions because:\n\nprobability mass concentrates differently,\ntails dominate envelope construction,\nacceptance probabilities collapse exponentially."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#truncated-distributions-as-rejection-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#truncated-distributions-as-rejection-sampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.7 Truncated Distributions as Rejection Sampling",
+    "text": "20.7 Truncated Distributions as Rejection Sampling\nSuppose \\(q(x)\\) is a density and \\(C\\) is a subset of the support. Define \\(\\pi(x)=kq(x), \\quad x\\in C\\) and \\(\\pi(x)=0, \\quad x\\notin C\\) where:\n\\[\nk^{-1}=\\int_C q(x)\\,dx\n\\]\nThen rejection sampling becomes:\n\ngenerate: \\(X\\sim q(x)\\)\naccept if: \\(X\\in C\\)\notherwise reject.\n\nThus truncated distributions arise naturally as conditional acceptance regions."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#sampling-from-an-unnormalized-posterior",
+    "href": "courses/EC58L/monte-carlo-interactive.html#sampling-from-an-unnormalized-posterior",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.8 Sampling from an Unnormalized Posterior",
+    "text": "20.8 Sampling from an Unnormalized Posterior\nSuppose \\(\\pi(x)\\) represents a posterior density for volatility or latent states in a financial model. Direct sampling may be impossible because:\n\nthe posterior normalization constant is unknown,\nthe density is analytically intractable,\nnonlinear filtering produces complicated kernels.\n\nRejection sampling constructs an indirect simulation mechanism using:\n\na tractable approximation: \\(q(x)\\)\nand a probabilistic correction step.\n\nThe acceptance probability: \\(\\frac{\\pi(x)}{Aq(x)}\\) acts as a likelihood-weight adjustment:\n\nvalues overrepresented by: \\(q(x)\\) are rejected more often,\nvalues underrepresented by: \\(q(x)\\) are retained more frequently.\n\n\n\n\n\n\n\nx = cauchy.rvs(loc=0,scale=scale_q) generates: \\(X\\sim q(x)\\) where \\(q(x)\\) is a Cauchy proposal density. The Cauchy distribution has heavier tails than the Gaussian target. u = np.random.uniform(0,1) generates: \\(U\\sim U(0,1)\\) ratio = pi_x/(A*q_x) computes: \\(\\frac{\\pi(x)}{Aq(x)}\\) which is the acceptance probability conditional on \\(X=x\\) if u &lt; ratio: implements: \\(U\\le\\frac{\\pi(X)}{Aq(X)}\\) Accepted draws therefore follow: \\(N(0,1)\\) even though proposals originate from a Cauchy distribution. The histogram confirms that the accepted draws closely match the Gaussian target density. The tails of the proposal distribution are rejected frequently because \\(\\pi(x)\\) becomes much smaller than: \\(q(x)\\) far from zero."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#squeezing-or-pretesting",
+    "href": "courses/EC58L/monte-carlo-interactive.html#squeezing-or-pretesting",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.9 Squeezing or Pretesting",
+    "text": "20.9 Squeezing or Pretesting\nSuppose evaluation of \\(\\pi(x)\\) is computationally expensive. This occurs frequently when:\n\nlikelihood functions involve matrix inversions,\nlatent-state filtering is required,\nnonlinear differential equations appear,\nposterior kernels contain expensive numerical approximations.\n\nIn rejection sampling, every candidate draw requires evaluation of \\(\\pi(x)\\) through: \\(\\frac{\\pi(x)}{Aq(x)}\\). If evaluating: \\(\\pi(x)\\) is expensive, the rejection step itself becomes costly. A computational shortcut is to introduce an auxiliary lower bound: \\(s(x) \\le \\pi(x)\\) called a:\n\nsqueezing function,\npretest function,\nlower-envelope function.\n\nThe target density becomes squeezed between \\(s(x) \\le \\pi(x) \\le Aq(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#squeezing-algorithm",
+    "href": "courses/EC58L/monte-carlo-interactive.html#squeezing-algorithm",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.10 Squeezing Algorithm",
+    "text": "20.10 Squeezing Algorithm\nStep 1: Generate \\(X\\sim q(x)\\) Step 2: Generate \\(U\\sim U(0,1)\\) Step 3: First test: \\(U\\le\\frac{s(X)}{Aq(X)}\\). If true:\n\nimmediately accept: \\(X\\) without evaluating: \\(\\pi(X)\\)\n\nIf false:\n\ncompute: \\(\\pi(X)\\) and perform the ordinary rejection test: \\(U\\le\\frac{\\pi(X)}{Aq(X)}\\)\n\nThus: \\(s(x)\\) acts as a cheap preliminary filter."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#computational-interpretation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#computational-interpretation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.11 Computational Interpretation",
+    "text": "20.11 Computational Interpretation\nBecause \\(s(x)\\le\\pi(x)\\) we have: \\(\\frac{s(x)}{Aq(x)} \\le \\frac{\\pi(x)}{Aq(x)}\\). Therefore:\n\nany draw accepted by the squeezing test would also be accepted by the full rejection test,\nno incorrect acceptances occur.\n\nThe squeezing step simply avoids unnecessary evaluations of \\(\\pi(x)\\). If \\(s(x)\\) closely approximates: \\(\\pi(x)\\) then most accepted draws are identified early. The expensive evaluation of \\(\\pi(x)\\) is then required only occasionally."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-4",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-interpretation-4",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.12 Geometric Interpretation",
+    "text": "20.12 Geometric Interpretation\nThe proposal density: \\(Aq(x)\\) forms an upper envelope around: \\(\\pi(x)\\). The squeezing function: \\(s(x)\\) forms a lower envelope beneath: \\(\\pi(x)\\). Thus: \\(\\pi(x)\\) is trapped between:\n\na lower curve: \\(s(x)\\)\nand an upper curve: \\(Aq(x)\\)\n\nDraws falling beneath: \\(s(x)\\) can be accepted immediately. Draws above: \\(\\pi(x)\\) must be rejected. Only the intermediate uncertain region requires full evaluation of \\(\\pi(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#weighted-resampling-method",
+    "href": "courses/EC58L/monte-carlo-interactive.html#weighted-resampling-method",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.13 Weighted Resampling Method",
+    "text": "20.13 Weighted Resampling Method\nRejection sampling requires construction of \\(A\\) such that: \\(\\pi(x)\\le Aq(x)\\) Finding: \\(A\\) can be difficult in complicated models. Weighted resampling methods avoid this requirement entirely. Suppose \\(x_1,\\dots,x_n\\) are generated from \\(q(x)\\) Construct importance weights:\n\\[\nw_i\n=\n\\frac{\n\\pi(x_i)/q(x_i)\n}{\n\\sum_{j=1}^n \\pi(x_j)/q(x_j)\n}\n\\]\nThen: \\(w_1,\\dots,w_n\\) form probabilities:\n\\[\n\\sum_{i=1}^n w_i=1\n\\]\nA second sample is generated from \\(\\{x_1,\\dots,x_n\\}\\) using probabilities: \\(w_1,\\dots,w_n\\). The resulting resample approximately follows: \\(\\pi(x)\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#justification-of-weighted-resampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#justification-of-weighted-resampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.14 Justification of Weighted Resampling",
+    "text": "20.14 Justification of Weighted Resampling\nSuppose \\(X_i\\sim q(x)\\). The weights: \\(\\frac{\\pi(x_i)}{q(x_i)}\\) correct for overrepresentation or underrepresentation induced by: \\(q(x)\\). If \\(q(x)\\) places too much mass in some region, the denominator: \\(q(x_i)\\) becomes large and the weight decreases. If \\(q(x)\\) underrepresents a region where \\(\\pi(x)\\) is large, then: \\(\\pi(x_i)/q(x_i)\\) becomes large and the point receives high weight. Thus the weighting step reshapes the proposal sample toward the target distribution."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#distribution-function-argument",
+    "href": "courses/EC58L/monte-carlo-interactive.html#distribution-function-argument",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.15 Distribution Function Argument",
+    "text": "20.15 Distribution Function Argument\nSuppose \\(X\\) is generated from the weighted resampling scheme. Then:\n\\[\nP(X&lt;a)\n=\n\\sum_{i:x_i&lt;a}w_i\n\\]\nSubstituting:\n\\[\nw_i\n=\n\\frac{\n\\pi(x_i)/q(x_i)\n}{\n\\sum_{j=1}^n \\pi(x_j)/q(x_j)\n}\n\\]\ngives:\n\\[\nP(X&lt;a)\n=\n\\frac{\n\\sum_{i:x_i&lt;a}\\pi(x_i)/q(x_i)\n}{\n\\sum_{j=1}^n \\pi(x_j)/q(x_j)\n}\n\\]\nAs \\(n\\to\\infty\\) sums converge to integrals:\n\\[\nP(X&lt;a)\n\\to\n\\frac{\n\\int_{-\\infty}^a\n\\pi(x)\\,dx\n}{\n\\int\\pi(x)\\,dx\n}\n\\]\nThus the limiting distribution is: \\(\\pi(x)\\) after normalization. Again:\n\nthe normalizing constant of: \\(\\pi(x)\\) is unnecessary,\nonly the kernel is required."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#importance-of-the-proposal-density",
+    "href": "courses/EC58L/monte-carlo-interactive.html#importance-of-the-proposal-density",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.16 Importance of the Proposal Density",
+    "text": "20.16 Importance of the Proposal Density\nWeighted resampling depends critically on \\(q(x)\\) covering the important regions of \\(\\pi(x)\\). If \\(q(x)\\) misses regions where \\(\\pi(x)\\) is large, the algorithm fails because:\n\nfew sampled points receive enormous weights,\neffective sample size collapses,\nMonte Carlo variance explodes.\n\nThus: \\(q(x)\\) must:\n\napproximate the shape of: \\(\\pi(x)\\)\nreproduce its tails,\nexplore all important regions."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#degeneracy-problem",
+    "href": "courses/EC58L/monte-carlo-interactive.html#degeneracy-problem",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.17 Degeneracy Problem",
+    "text": "20.17 Degeneracy Problem\nSuppose \\(q(x)\\) is very different from \\(\\pi(x)\\). Then:\n\nmost weights become nearly zero,\na few weights dominate,\nthe resample repeatedly selects only a few points.\n\nThis phenomenon is called:\n\nweight degeneracy,\nparticle degeneracy,\ncollapse of effective sample size.\n\nIn high-dimensional problems this becomes severe because:\n\nprobability mass concentrates,\noverlap between: \\(q\\) and: \\(\\pi\\) shrinks rapidly."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#sampling-importance-resampling-sir",
+    "href": "courses/EC58L/monte-carlo-interactive.html#sampling-importance-resampling-sir",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.18 Sampling-Importance-Resampling (SIR)",
+    "text": "20.18 Sampling-Importance-Resampling (SIR)\nRubin’s terminology:\n\nSampling: generate: \\(x_i\\sim q(x)\\)\nImportance: construct: \\(w_i\\propto\\frac{\\pi(x_i)}{q(x_i)}\\)\nResampling: draw from: \\(\\{x_1,\\dots,x_n\\}\\) using probabilities: \\(w_i\\)\n\nThe method is therefore called: \\(\\text{SIR}\\) for \\(\\text{Sampling Importance Resampling}\\)"
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#adaptive-rejection-sampling",
+    "href": "courses/EC58L/monte-carlo-interactive.html#adaptive-rejection-sampling",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.19 Adaptive Rejection Sampling",
+    "text": "20.19 Adaptive Rejection Sampling\nIn many statistical models: \\(\\pi(x)\\) has a complicated analytic form, making direct construction of an envelope: \\(Aq(x)\\) difficult. Adaptive rejection sampling constructs envelopes automatically using geometric properties of the target density. The method is especially useful for:\n\nposterior distributions,\nconditional distributions in Gibbs sampling,\ngeneralized linear models,\nBayesian hierarchical models.\n\nThe key requirement is: \\(\\pi(x)\\) must be log-concave."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#log-concave-densities",
+    "href": "courses/EC58L/monte-carlo-interactive.html#log-concave-densities",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.20 Log-Concave Densities",
+    "text": "20.20 Log-Concave Densities\nA density: \\(\\pi(x)\\) is log-concave if \\(\\log\\pi(x)\\) is concave. For the univariate case, this means: \\(\\frac{d^2}{dx^2}\\log\\pi(x)\\le0\\) for all: \\(x\\) Equivalently: \\(\\frac{d}{dx}\\log\\pi(x)\\) is non-increasing. Another equivalent definition is: \\(\\log\\pi(ax_1+(1-a)x_2) \\ge a\\log\\pi(x_1) + (1-a)\\log\\pi(x_2)\\) for \\(0&lt;a&lt;1\\). This inequality means the logarithm of the density always lies above the straight line joining two points on the curve. Geometrically:\n\nthe graph bends downward,\ntangent lines lie above the curve,\nsecant lines lie below the curve."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#examples-of-log-concave-densities",
+    "href": "courses/EC58L/monte-carlo-interactive.html#examples-of-log-concave-densities",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.21 Examples of Log-Concave Densities",
+    "text": "20.21 Examples of Log-Concave Densities\nExamples include:\n\nGaussian distributions,\nGamma distributions with: \\(\\alpha&gt;1\\)\nWishart distributions,\nexponential-family distributions with canonical links.\n\nHeavy-tailed distributions such as the Cauchy are not log-concave."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#geometric-construction-of-the-envelope",
+    "href": "courses/EC58L/monte-carlo-interactive.html#geometric-construction-of-the-envelope",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.22 Geometric Construction of the Envelope",
+    "text": "20.22 Geometric Construction of the Envelope\nSuppose \\(h(x)=\\log\\pi(x)\\) Choose grid points: \\(x_1,\\dots,x_n\\) At each point construct the tangent line: \\(T_i(x) = h(x_i) + h'(x_i)(x-x_i)\\). Because \\(h(x)\\) is concave: \\(h(x)\\le T_i(x)\\) for all: \\(x\\). The upper envelope is formed by taking the minimum of all tangent lines: \\(u(x)=\\min_i T_i(x)\\) Exponentiating gives: \\(q(x)=e^{u(x)}\\). Since \\(u(x)\\ge h(x)\\) we obtain: \\(q(x)\\ge\\pi(x)\\). Thus: \\(q(x)\\) is automatically a valid rejection-sampling envelope."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#piecewise-exponential-structure",
+    "href": "courses/EC58L/monte-carlo-interactive.html#piecewise-exponential-structure",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.23 Piecewise Exponential Structure",
+    "text": "20.23 Piecewise Exponential Structure\nEach tangent line has the form: \\(T_i(x)=a_i+b_ix\\) Exponentiating gives: \\(e^{T_i(x)} = e^{a_i+b_ix} = e^{a_i}e^{b_ix}\\) which is exponential in: \\(x\\). Therefore: \\(q(x)\\) becomes a piecewise exponential density. This is computationally convenient because:\n\nexponential densities are easy to integrate,\nexponential pieces are easy to sample from,\nnormalization is tractable piece-by-piece."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#lower-bounds-and-squeezing",
+    "href": "courses/EC58L/monte-carlo-interactive.html#lower-bounds-and-squeezing",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.24 Lower Bounds and Squeezing",
+    "text": "20.24 Lower Bounds and Squeezing\nThe tangent lines provide upper bounds. Lower bounds can be constructed using secant lines or chords joining neighboring points. Suppose \\(x_i&lt;x_{i+1}\\). The chord between \\((x_i,h(x_i))\\) and \\((x_{i+1},h(x_{i+1}))\\) lies below: \\(h(x)\\) because \\(h(x)\\) is concave. Exponentiating produces: \\(s(x)\\le\\pi(x)\\). Thus: \\(\\pi(x)\\) is squeezed between:\n\nan upper envelope: \\(q(x)\\)\nand a lower envelope: \\(s(x)\\)\n\nThis allows:\n\nimmediate acceptance for many points,\nfewer evaluations of: \\(\\pi(x)\\)\ncomputational savings."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#adaptive-mechanism",
+    "href": "courses/EC58L/monte-carlo-interactive.html#adaptive-mechanism",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "20.25 Adaptive Mechanism",
+    "text": "20.25 Adaptive Mechanism\nSuppose \\(x^*\\) is proposed from \\(q(x)\\). If \\(x^*\\) is rejected, the point: \\(x^*\\) is added to the grid: \\(\\{x_1,\\dots,x_n\\}\\). A new tangent line is then constructed at \\(x^*\\). The envelope therefore becomes tighter around: \\(\\pi(x)\\) As more points are added:\n\nthe approximation improves,\nthe rejection probability decreases,\nthe acceptance rate approaches one.\n\nThis explains the term: \\(\\text{adaptive}\\). The proposal density learns the geometry of \\(\\pi(x)\\) during simulation."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#distribution-and-extreme-values",
+    "href": "courses/EC58L/monte-carlo-interactive.html#distribution-and-extreme-values",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "21.1 Distribution and extreme values",
+    "text": "21.1 Distribution and extreme values\nThe Gumbel distribution (Type I extreme-value distribution for maxima) is useful for modeling the largest observation in a fixed period, such as the largest daily loss in a year, the annual peak demand for electricity, or the maximum level of a river. Under appropriate tail conditions, the distribution of normalized maxima of independent observations converges to a Gumbel distribution. This is a limiting result, not a claim that the maximum of every finite sample is exactly Gumbel.\nLet \\(X\\sim \\mathrm{Gumbel}(\\mu,\\beta)\\), where \\(\\mu\\in\\mathbb{R}\\) is a location parameter and \\(\\beta&gt;0\\) is a scale parameter. The cumulative distribution and density are\n\\[\nF(x)=\\exp\\left[-\\exp\\left(-\\frac{x-\\mu}{\\beta}\\right)\\right], \\qquad\nf(x)=\\frac{1}{\\beta}\\exp\\left[-z-e^{-z}\\right],\n\\quad z=\\frac{x-\\mu}{\\beta}.\n\\]\nThe expectation is \\(\\mathbb E[X]=\\mu+\\gamma_E\\beta\\), where \\(\\gamma_E\\approx0.577216\\) is Euler’s constant, and the variance is \\(\\operatorname{Var}(X)=\\pi^2\\beta^2/6\\). Note that \\(\\mu\\) is the mode, not the mean."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-simulation",
+    "href": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-simulation",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "21.2 Inverse-transform simulation",
+    "text": "21.2 Inverse-transform simulation\nSet \\(U=F(X)\\) with \\(U\\sim U(0,1)\\). Taking logarithms gives \\(-\\log U=\\exp[-(X-\\mu)/\\beta]\\). Taking logarithms again and rearranging yields\n\\[\nX=\\mu-\\beta\\log(-\\log U).\n\\]\nThe \\(p\\)-quantile is therefore \\(q_p=\\mu-\\beta\\log(-\\log p)\\)."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#monte-carlo-experiment-annual-peak-losses",
+    "href": "courses/EC58L/monte-carlo-interactive.html#monte-carlo-experiment-annual-peak-losses",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "21.3 Monte Carlo experiment: annual peak losses",
+    "text": "21.3 Monte Carlo experiment: annual peak losses\nSuppose the maximum daily loss over a year is modeled by a Gumbel distribution with location \\(3\\) and scale \\(0.8\\), measured in percentage points. These are hypothetical parameters, not estimates from actual financial data. We simulate 100,000 annual maxima, estimate the probability of a loss exceeding 6 percentage points, and compare the simulated 99th percentile with its analytical value. For the exceedance probability, the Monte Carlo estimator is \\(\\widehat p=N^{-1}\\sum_{i=1}^N\\mathbf 1\\{X_i&gt;6\\}\\); its estimated Monte Carlo standard error is \\(\\sqrt{\\widehat p(1-\\widehat p)/N}\\).\n\n\n\n\n\n\nThe histogram should approximate the analytical Gumbel density. The running estimate illustrates convergence of the simulated exceedance probability as the number of draws grows. Changing the scale parameter modifies the variability of the maxima and the probability of extreme losses. The simulated 99th percentile refers to the distribution of annual maxima, not to the distribution of individual daily returns."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#discrete-choice-from-gumbel-shocks-to-the-logit-model",
+    "href": "courses/EC58L/monte-carlo-interactive.html#discrete-choice-from-gumbel-shocks-to-the-logit-model",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "21.4 Discrete choice: from Gumbel shocks to the logit model",
+    "text": "21.4 Discrete choice: from Gumbel shocks to the logit model\nIn an influential application of the Gumbel distribution, McFadden (1974) develops the conditional logit model of individual choice. The paper studies, among other decisions, how individuals choose a means of transport and a shopping destination. Train, Discrete Choice Methods with Simulation, Chapter 3, provides a detailed exposition of the connection between extreme-value utility shocks and logit probabilities.\nSuppose a student can travel to campus by bus, metro or car. The econometrician observes the fare and journey time for each mode but cannot observe all the student’s preferences: the student might dislike changing trains or value being able to read on the bus. Write the utility from mode \\(j\\) as \\(U_j=V_j+\\varepsilon_j\\), where \\(V_j\\) is the systematic part of utility, for example \\(V_j=-\\gamma_c c_j-\\gamma_t t_j\\), and \\(\\varepsilon_j\\) captures factors the econometrician does not observe. The student chooses the mode with the highest utility. The econometrician instead predicts probabilities of choosing each mode.\nAssume the shocks \\(\\varepsilon_j\\) are independently distributed as standard Gumbel random variables, with CDF \\(F(e)=\\exp[-\\exp(-e)]\\). A useful way to derive the choice probability is to transform the problem into a race between exponential random variables. From the inverse-transform formula, \\(E_j=\\exp(-\\varepsilon_j)\\sim \\operatorname{Exp}(1)\\). Maximizing \\(V_j+\\varepsilon_j\\) is the same as minimizing \\(T_j=e^{-V_j}E_j\\). The variable \\(T_j\\) is exponential with rate \\(e^{V_j}\\). Since the \\(T_j\\)’s are independent, the probability that mode \\(j\\) has the smallest value is\n\\[\n\\Pr(j\\text{ chosen})=\\int_0^\\infty e^{V_j}e^{-e^{V_j}t}\n\\prod_{k\\ne j}e^{-e^{V_k}t}\\,dt\n=\\frac{e^{V_j}}{\\sum_{k=1}^{J} e^{V_k}}.\n\\]\nThis is the multinomial logit probability formula. The Gumbel assumption turns an integral over unobserved individual preferences into a simple expression. If the bus becomes cheaper while the alternatives remain unchanged, its systematic utility increases and its probability of being chosen increases. The model’s independence assumptions imply that the odds between metro and car do not change, a restriction known as independence of irrelevant alternatives.\nSimulation. In the first scenario, the utilities of bus, metro and car are determined by their fares and journey times. In the second, the bus fare falls by 2 units, with all other characteristics and the simulated preferences unchanged. The paired simulation makes it possible to see which students change mode and to compare the aggregate choice shares with the analytical probabilities. This example illustrates the mechanism of conditional logit; the parameters are illustrative, not estimates from McFadden’s data.\n\n\n\n\n\n\nThe bus share increases because some students for whom bus utility was originally just below the utility of their preferred alternative now find the bus superior. A student who already chose the bus has no reason to switch away in this experiment. This is the economic mechanism behind the change in the simulated shares."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#distribution-and-power-law-tails",
+    "href": "courses/EC58L/monte-carlo-interactive.html#distribution-and-power-law-tails",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "22.1 Distribution and power-law tails",
+    "text": "22.1 Distribution and power-law tails\nThe Pareto Type I distribution models positive quantities with a lower threshold and a power-law upper tail. Examples include large insurance claims, wealth above a high threshold, and firm sizes in the upper tail. Such models describe the tail above a specified cutoff rather than necessarily describing the entire population.\nLet \\(X\\sim \\operatorname{Pareto}(x_m,\\alpha)\\), with minimum \\(x_m&gt;0\\) and tail parameter \\(\\alpha&gt;0\\). For \\(x\\ge x_m\\),\n\\[\nF(x)=1-\\left(\\frac{x_m}{x}\\right)^\\alpha,\n\\qquad f(x)=\\frac{\\alpha x_m^\\alpha}{x^{\\alpha+1}},\n\\qquad P(X&gt;x)=\\left(\\frac{x_m}{x}\\right)^\\alpha.\n\\]\nFor \\(x&lt;x_m\\), the CDF is zero and the density is zero. The smaller the parameter \\(\\alpha\\), the heavier the upper tail.\nThe \\(k\\)-th positive raw moment follows from integrating \\(x^k f(x)\\) over the support:\n\\[\n\\mathbb E[X^k]=\\frac{\\alpha x_m^k}{\\alpha-k},\\qquad 0&lt;k&lt;\\alpha.\n\\]\nFor \\(k\\ge\\alpha\\), the moment diverges. In particular,\n\\[\n\\mathbb E[X]=\\frac{\\alpha x_m}{\\alpha-1}\\quad(\\alpha&gt;1),\n\\qquad\n\\operatorname{Var}(X)=\\frac{\\alpha x_m^2}{(\\alpha-1)^2(\\alpha-2)}\n\\quad(\\alpha&gt;2).\n\\]\nIf \\(1&lt;\\alpha\\le2\\), the mean exists but the variance does not. The usual finite-variance central limit theorem for the sample mean then does not apply."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-simulation-1",
+    "href": "courses/EC58L/monte-carlo-interactive.html#inverse-transform-simulation-1",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "22.2 Inverse-transform simulation",
+    "text": "22.2 Inverse-transform simulation\nSet \\(U=F(X)\\) with \\(U\\sim U(0,1)\\). Solving \\(1-U=(x_m/X)^\\alpha\\) for \\(X\\) gives\n\\[\nX=x_m(1-U)^{-1/\\alpha}.\n\\]\nThe quantile function is \\(q_p=x_m(1-p)^{-1/\\alpha}\\), for \\(0&lt;p&lt;1\\). Notice how rapidly the quantiles increase as \\(p\\) approaches one when the tail parameter is small."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#monte-carlo-experiment-large-insurance-claims",
+    "href": "courses/EC58L/monte-carlo-interactive.html#monte-carlo-experiment-large-insurance-claims",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "22.3 Monte Carlo experiment: large insurance claims",
+    "text": "22.3 Monte Carlo experiment: large insurance claims\nConsider a hypothetical portfolio of claims exceeding 1,000 currency units. Model the claim amounts conditional on exceeding that threshold using a Pareto distribution with \\(x_m=1000\\) and \\(\\alpha=1.5\\). The expected claim size conditional on belonging to the modeled tail is 3,000, but the variance of claim size is infinite. This experiment compares simulated and analytical exceedance probabilities and quantiles, and visualizes the instability of the running sample mean across independent simulations. It does not estimate a model from actual insurance data.\n\n\n\n\n\n\nThe survival function is approximately a straight line on log–log axes, with slope \\(-\\alpha\\). Large claims may cause sudden jumps in the running sample mean. Repeat the experiment with \\(\\alpha=3\\), for which both the mean and variance are finite, and compare the running means. For \\(\\alpha=1.5\\), the law of large numbers still applies to the sample mean, but its fluctuations need not follow the usual Gaussian approximation. The exceedance indicator, by contrast, is bounded and has finite variance, so its Monte Carlo standard error remains well defined."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#firm-size-entry-and-selection",
+    "href": "courses/EC58L/monte-carlo-interactive.html#firm-size-entry-and-selection",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "22.4 Firm size, entry and selection",
+    "text": "22.4 Firm size, entry and selection\nWhy do economies contain many small firms but very few very large ones? Axtell (2001), Science, finds a striking regularity in the distribution of US firm sizes: the fraction of firms larger than a given size is approximately inversely proportional to that size. This corresponds to a Pareto tail index near one (Zipf’s law). In particular, if \\(S\\) represents firm employment and the Pareto approximation applies above \\(s_m\\), then \\(P(S&gt;s)=(s_m/s)^\\alpha\\). Doubling the employment threshold reduces the fraction exceeding it by a factor \\(2^{-\\alpha}\\).\nA statistical description does not by itself explain the behavior of firms. Jovanovic (1982), Econometrica, supplies an economic mechanism of selection. An entrepreneur enters an industry before knowing the firm’s true efficiency. As the firm operates, its performance provides information about its efficiency. Entrepreneurs who learn that they are relatively efficient tend to expand, while poorly performing entrepreneurs are more likely to shrink or leave. The distribution of surviving firms reflects these decisions. Jovanovic’s paper is relevant to the explanation of firm-size heterogeneity; it is not cited here as a derivation of an exact Pareto distribution. His later discussion of Lucas’s firm-size models (2025), Journal of Political Economy, explains related links between managerial heterogeneity and employment.\nLuttmer (2007), Quarterly Journal of Economics, explicitly connects the observed Pareto-like size distribution to an economic growth model. Firms experience individual productivity changes, unsuccessful firms disappear, and entrants can imitate incumbent firms. When these mechanisms operate repeatedly, the model can generate a stationary size distribution in a growing economy. The estimated tail exponent in the US employment-size data discussed by Luttmer is about 1.06. This near-unit tail index helps explain why a relatively small number of firms account for a substantial share of total employment.\nFor a pure Pareto distribution with \\(\\alpha&gt;1\\), the fraction of aggregate size held by the largest fraction \\(q\\) of the population is \\(q^{1-1/\\alpha}\\). To derive this, find the threshold \\(s_q=s_m q^{-1/\\alpha}\\) for which \\(P(S&gt;s_q)=q\\). Divide the expected size contributed by firms above \\(s_q\\) by the unconditional expected size:\n\\[\n\\frac{\\mathbb{E}[S\\mathbf{1}\\{S&gt;s_q\\}]}{\\mathbb{E}[S]}\n=\\left(\\frac{s_m}{s_q}\\right)^{\\alpha-1}\n=q^{\\,1-1/\\alpha}.\n\\]\nFor example, a pure Pareto model with \\(\\alpha=1.06\\) implies that the top 1 percent holds about 77 percent of aggregate size within that model. This is a theoretical illustration, not an estimate of the actual employment share of the largest US firms. A fitted Pareto tail is not necessarily a model for all firms, and real data may have finite upper bounds or departures from a power law. Moreover, when the tail index is close to one, finite-sample estimates of aggregate size can fluctuate greatly."
+  },
+  {
+    "objectID": "courses/EC58L/monte-carlo-interactive.html#firm-productivity-and-foreign-market-entry",
+    "href": "courses/EC58L/monte-carlo-interactive.html#firm-productivity-and-foreign-market-entry",
+    "title": "Monte Carlo Methods: Stochastic Simulation of Distributions",
+    "section": "22.5 Firm productivity and foreign-market entry",
+    "text": "22.5 Firm productivity and foreign-market entry\nHelpman, Melitz and Yeaple (2004), American Economic Review, use a Pareto benchmark for firm productivity to study the decision between exporting and operating a foreign affiliate. In their economic model, firms differ in productivity. Reaching a foreign market requires paying a fixed cost; serving it from a foreign affiliate involves a different fixed-cost and variable-cost trade-off.\nFollow one firm considering its alternatives. A low-productivity firm may earn too little abroad to cover either fixed cost, so it serves only its domestic market if it can cover domestic production costs. A more productive firm can cover the cost of exporting. For a sufficiently productive firm, the larger scale of foreign sales can make the savings from operating an affiliate worth its higher fixed cost. The model derives productivity thresholds from the comparison of profits.\nFor a deliberately simplified Monte Carlo illustration, condition on domestic production and use the thresholds \\(\\phi_x=2\\) for exporting and \\(\\phi_I=4\\) for operating a foreign affiliate. Let productivity \\(\\phi\\) have Pareto minimum \\(\\phi_m=1\\) and tail index \\(\\alpha\\). In this example, firms below \\(\\phi_x\\) serve only their home market, those between the thresholds export, and those above \\(\\phi_I\\) produce in a foreign affiliate. The probabilities implied by these assumed thresholds are\n\\[\nP_D=1-\\left(\\frac{\\phi_m}{\\phi_x}\\right)^\\alpha,\\quad\nP_X=\\left(\\frac{\\phi_m}{\\phi_x}\\right)^\\alpha-\n\\left(\\frac{\\phi_m}{\\phi_I}\\right)^\\alpha,\\quad\nP_I=\\left(\\frac{\\phi_m}{\\phi_I}\\right)^\\alpha.\n\\]\nThese cutoffs and tail indices are illustrative; the code does not solve the full general-equilibrium model, estimate its parameters or replicate the published paper. Here we hold the thresholds fixed to isolate the role of productivity dispersion.\n\n\n\n\n\n\nWith the same productivity minimum and cutoffs, reducing the tail index from 4 to 2.5 creates a heavier upper tail. More firms can reach the threshold for foreign-market entry. Among those firms, the fraction operating affiliates also rises: \\(P_I/(P_X+P_I)=(\\phi_x/\\phi_I)^\\alpha\\). The distributional assumption therefore affects predicted market participation even when the profitability thresholds are held fixed. In the full economic model, equilibrium wages, prices and the thresholds may themselves respond to changes in productivity dispersion."
   },
   {
     "objectID": "about.html",
@@ -298,6 +872,6 @@
     "href": "software.html",
     "title": "Software",
     "section": "",
-    "text": "Content to be added."
+    "text": "GitHub — Ozan Hatipoglu."
   }
 ]
