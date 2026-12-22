@@ -1,0 +1,35 @@
+html body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+main.content {
+    color: #111111;
+    background: #ffffff;
+}
+
+main.content h1,
+main.content h2,
+main.content h3,
+main.content h4 {
+    color: #111111 !important;
+}
+
+main.content a {
+    color: #245da8;
+}
+
+.navbar {
+    background: #090909 !important;
+}
+
+.navbar-brand {
+    font-size: 15px;
+}
+
+.navbar .nav-link {
+    font-size: 13px;
+}
